@@ -209,7 +209,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### E1 - Spansion flash chips are rejected or shown with a wrong size
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBA.c:1721-1740`, `GBA.c:2670-2689`
 - **Problem:** IDs `217E` and `237E` are detected but not accepted afterwards. The S29GL512N check compares with the ID of the 128N. Sizes are 8 times too large (Mbit and MB mixed up).
 - **Fix:** One helper decides for all steps, and the sizes are corrected. The S29GL-N chips share the ID `227E`, so the second ID word is used to tell the sizes apart.

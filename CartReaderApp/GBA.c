@@ -1703,6 +1703,13 @@ boolean sectorCheckMX29GL128E_GBA() {
   return sectorProtect;
 }
 
+// S29GL128N, S29GL256N or S29GL512N, valid after idFlashrom_GBA
+static boolean isSpansion_GBA()
+{
+  return manufacturerid == 0x1 && romType == 0x1 &&
+    (strcmp(flashid, "227E") == 0 || strcmp(flashid, "217E") == 0 || strcmp(flashid, "237E") == 0);
+}
+
 void idFlashrom_GBA() 
 {
   // Send Intel ID command to flashrom
@@ -1759,26 +1766,17 @@ void idFlashrom_GBA()
       delay_GBA();
       sprintf(flashid, "%02X%02X", ((readWord_GBA(0x2) >> 8) & 0xFF), (readWord_GBA(0x2) & 0xFF));
       romType = (readWord_GBA(0x0) & 0xFF);
-      // Spansion
-      if(manufacturerid == 0x1) {
-        // S29GL128N
-        if(strcmp(flashid, "217E") == 0 && romType == 0x1) {
-          cartSize = 0x8000000;
-          resetSpansion_GBA();
-          return;
-        }
-        // S29GL256N
-        if(strcmp(flashid, "227E") == 0 && romType == 0x1) {
-          cartSize = 0x10000000;
-          resetSpansion_GBA();
-          return;
-        }
-        // S29GL512N
-        if(strcmp(flashid, "237E") == 0 && romType == 0x1) {
-          cartSize = 0x20000000;
-          resetSpansion_GBA();
-          return;
-        }
+      if (isSpansion_GBA()) {
+        // S29GL128N, 256N and 512N all report 227E here, the second ID word tells the size
+        word sizeId = readWord_GBA(0x1C);
+        if (strcmp(flashid, "217E") == 0 || sizeId == 0x2221)
+          cartSize = 0x1000000;
+        else if (strcmp(flashid, "237E") == 0 || sizeId == 0x2223)
+          cartSize = 0x4000000;
+        else
+          cartSize = 0x2000000;
+        resetSpansion_GBA();
+        return;
       }
       char tmsg[64] = {0};
       sprintf(tmsg,"Error!\nUnknown Flash!\nFlash ID: %s",flashid);
@@ -2742,7 +2740,7 @@ void flashRepro_GBA()
   OledClear();
   idFlashrom_GBA();
 
-  if ((strcmp(flashid, "8802") == 0) || (strcmp(flashid, "8816") == 0) || (strcmp(flashid, "227E") == 0) || (strcmp(flashid, "227A") == 0)) 
+  if ((strcmp(flashid, "8802") == 0) || (strcmp(flashid, "8816") == 0) || (strcmp(flashid, "227E") == 0) || (strcmp(flashid, "227A") == 0) || isSpansion_GBA()) 
   {
     sprintf(tmsg,"ID:%s size:%d MB.",flashid,cartSize / 0x100000);
     // MX29GL128E or MSP55LV128(N) or S29GL256N
@@ -2750,17 +2748,10 @@ void flashRepro_GBA()
     {
       // Spansion
       if(manufacturerid == 0x1) {
-        // S29GL256N
-        if (strcmp(flashid, "227E") == 0 && romType == 0x1) {
-          strcat(tmsg, "\n Spansion\n S29GL256N");
-        }
-        // S29GL128N
-        else if (strcmp(flashid, "217E") == 0 && romType == 0x1) {
-          strcat(tmsg, "\n Spansion\n S29GL128N");
-        }
-        // S29GL512N
-        else if (strcmp(flashid, "217E") == 0 && romType == 0x1) {
-          strcat(tmsg, "\n Spansion\n S29GL512N");
+        if (isSpansion_GBA()) {
+          if (cartSize == 0x1000000) strcat(tmsg, "\n Spansion\n S29GL128N");
+          else if (cartSize == 0x4000000) strcat(tmsg, "\n Spansion\n S29GL512N");
+          else strcat(tmsg, "\n Spansion\n S29GL256N");
         }
         else {
           sprintf(tmsg,"%s\n RomType : 0x%04x",tmsg,romType);
@@ -2834,7 +2825,7 @@ void flashRepro_GBA()
         eraseIntel4400_GBA();
         resetIntel_GBA(0x200000);
       }
-      else if (strcmp(flashid, "227E") == 0 || strcmp(flashid, "227A") == 0) {
+      else if (strcmp(flashid, "227E") == 0 || strcmp(flashid, "227A") == 0 || isSpansion_GBA()) {
         //if (sectorCheckMX29GL128E_GBA()) {
         //print_Error(F("Sector Protected"), true);
         //}
@@ -2843,7 +2834,7 @@ void flashRepro_GBA()
         // Spansion
         if(manufacturerid == 0x1) {
           // S29GLXXXN
-          if((strcmp(flashid, "227E") == 0 || strcmp(flashid, "217E") == 0 || strcmp(flashid, "237E") == 0) && romType == 0x1) {
+          if(isSpansion_GBA()) {
             sectorEraseSpansion_GBA(fileSize - 1);
           }
         }
@@ -2887,13 +2878,13 @@ void flashRepro_GBA()
         OledShowString(0,1,"Intel 4x00",8);
         writeIntel4000_GBA(&tf);
       }
-      else if (strcmp(flashid, "227E") == 0 || strcmp(flashid, "227A") == 0) 
+      else if (strcmp(flashid, "227E") == 0 || strcmp(flashid, "227A") == 0 || isSpansion_GBA()) 
       {
         // Spansion
         if(manufacturerid == 0x1)
         {
           // S29GLXXXN
-          if((strcmp(flashid, "227E") == 0 || strcmp(flashid, "217E") == 0 || strcmp(flashid, "237E") == 0) && romType == 0x1) {
+          if(isSpansion_GBA()) {
             OledShowString(0,1,"S29GLXXXN",8);
             writeSpansion_GBA(&tf);
           }
@@ -2939,7 +2930,7 @@ void flashRepro_GBA()
         resetIntel_GBA(0x200000);
         delay(1000);
       }
-      else if (strcmp(flashid, "227E") == 0 || strcmp(flashid, "227A") == 0) 
+      else if (strcmp(flashid, "227E") == 0 || strcmp(flashid, "227A") == 0 || isSpansion_GBA()) 
       {
         if(manufacturerid == 0x1)
         {
