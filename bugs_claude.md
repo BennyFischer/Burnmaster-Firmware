@@ -91,7 +91,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### B3 - Second half of a 128K flash save discards the first
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBA.c:1432`, `GBA.c:656`
 - **Problem:** Bank 2 reopens the file with `FA_CREATE_ALWAYS`, which empties it. The first half only survives if FatFs happens to reuse the same clusters.
 - **Fix:** The file is opened without truncating it when writing at a position other than 0.

@@ -656,7 +656,7 @@ void readSRAM_GBA(boolean browseFile, unsigned long sramSize, uint32_t pos)
 
   //open file on sd card
   FIL tf;
-  if (f_open(&tf, fileName, FA_CREATE_ALWAYS|FA_WRITE) != FR_OK) 
+  if (f_open(&tf, fileName, (pos != 0 ? FA_OPEN_EXISTING : FA_CREATE_NEW)|FA_WRITE) != FR_OK) 
   {
     print_Error("SD File Error", true);
   }
@@ -1428,7 +1428,8 @@ void readFLASH_GBA (boolean browseFile, unsigned long flashSize, uint32_t pos)
 
   FIL tf;
   //open file on sd card
-  if (f_open(&tf, fileName,FA_CREATE_ALWAYS | FA_WRITE) != FR_OK) 
+  // The second bank is added to the file of the first one
+  if (f_open(&tf, fileName, (pos != 0 ? FA_OPEN_EXISTING : FA_CREATE_NEW) | FA_WRITE) != FR_OK) 
   {
     print_Error("SD File Error", true);
   }
