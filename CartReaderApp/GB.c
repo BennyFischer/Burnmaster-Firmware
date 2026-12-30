@@ -274,10 +274,13 @@ void getCartInfo_GB()
     if (myByte == 0) {
       break;
     }
-    if (((myByte >= 48 && myByte <= 57) || (myByte >= 65 && myByte <= 122)) && myLength < 16) {
+    if (isNameChar(myByte) && myLength < 16) {
       romName[myLength] = myByte;
       myLength++;
     }
+  }
+  if (myLength == 0) {
+    strcpy(romName, "UNKNOWN");
   }
 }
 

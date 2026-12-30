@@ -482,10 +482,19 @@ void getCartInfo_GBA()
     for (int addr = 0xA0; addr <= 0xAB; addr++) 
     {
       myByte = sdBuffer[addr];
-      if (((myByte >= 48 && myByte <= 57) || (myByte >= 65 && myByte <= 122)) && myLength < 15) {
+      if (isNameChar(myByte) && myLength < 15) {
         romName[myLength] = myByte;
         myLength++;
       }
+    }
+    if (myLength == 0)
+    {
+      // No title, use the cart ID instead
+      for (int i = 0; i < 4; i++)
+      {
+        if (isNameChar(cartID[i])) romName[myLength++] = cartID[i];
+      }
+      if (myLength == 0) strcpy(romName, "UNKNOWN");
     }
 
     // Get ROM version

@@ -54,7 +54,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### A7 - Characters in titles that break the path
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GB.c:270`, `GBA.c:484`
 - **Problem:** The filter lets `\` through, which FatFs treats as a path separator. An empty title produces the file name `.GB`.
 - **Fix:** `\` is filtered out. If no usable character is left, GB uses `UNKNOWN` and GBA uses the cart ID, or `UNKNOWN`.

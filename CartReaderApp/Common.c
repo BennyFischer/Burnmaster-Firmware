@@ -51,6 +51,13 @@ char flashid[5];
 // Variable to count errors
 unsigned long writeErrors;
 
+// Characters of the game title that are used for file and folder names
+// '\\' is a path separator for FatFs
+boolean isNameChar(byte c)
+{
+  return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'z' && c != '\\');
+}
+
 static char toUpper(char c)
 {
   return (c >= 'a' && c <= 'z') ? c - 'a' + 'A' : c;
