@@ -165,7 +165,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### D1 - File browser buffer overflow
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `Operate.c:306`, `Operate.c:369`
 - **Problem:** More than 128 entries, or names of 100 characters and more, overwrite other memory.
 - **Fix:** Only the visible page is kept in memory and all copies are limited. This also saves about 11 KB of RAM.

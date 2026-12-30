@@ -81,7 +81,7 @@ unsigned char questionBox_OLED(char * question, const char* const answers[7], in
   OledShowString(0,0,question,8);
   char tanswer[21] = {0};
   for (unsigned char i = 0; i < num_answers; i++) {
-    memcpy(tanswer,answers[i],20);
+    strncpy(tanswer,answers[i],20);
     OledShowString(6,i+1,tanswer,8);
   }
 
@@ -313,382 +313,113 @@ uint8_t my_mkdir(char * dir)
 /******************************************
   Filebrowser Module
 *****************************************/
-char fileNames[128][100];
-char answer1[100];
-char answer2[100];
-char answer3[100];
-char answer4[100];
-char answer5[100];
-char answer6[100];
-char answer7[100];
-char* tanswers[7] = {answer1,answer2,answer3,answer4,answer5,answer6,answer7};
+#define BROWSER_ROWS 7
+
+// Only the visible page is kept in memory
+static char browserNames[BROWSER_ROWS][FF_MAX_LFN + 1];
+static boolean browserIsDir[BROWSER_ROWS];
+
+// Read one page of a directory, returns the number of entries or -1 on an error
+static int readBrowserPage(const char * path, int page, boolean * hasMore)
+{
+  DIR tdir;
+  FILINFO finfo;
+  FRESULT fret;
+  int index = 0;
+  int count = 0;
+
+  *hasMore = false;
+  if (f_opendir(&tdir,path) != FR_OK) return -1;
+
+  while ((fret = f_readdir(&tdir,&finfo)) == FR_OK && finfo.fname[0])
+  {
+    // Skip the previous pages
+    if (index++ < page * BROWSER_ROWS) continue;
+
+    if (count == BROWSER_ROWS)
+    {
+      *hasMore = true;
+      break;
+    }
+    strncpy(browserNames[count],finfo.fname,FF_MAX_LFN);
+    browserNames[count][FF_MAX_LFN] = 0;
+    browserIsDir[count] = (finfo.fattrib & AM_DIR) != 0;
+    count++;
+  }
+  f_closedir(&tdir);
+  return (fret == FR_OK) ? count : -1;
+}
+
+// Append a name to filePath, returns false if it is too long
+static boolean appendToFilePath(const char * name)
+{
+  size_t len = strlen(filePath);
+  boolean slash = (len == 0 || filePath[len - 1] != '/');
+
+  if (len + slash + strlen(name) >= sizeof(filePath)) return false;
+  if (slash) strcat(filePath,"/");
+  strcat(filePath,name);
+  return true;
+}
 
 void fileBrowser(char * start_dir , const char * browserTitle) 
 {
-  
-  int currFile = 0;
-  int menucnt = 0;
-  // Init Dir
-  strcpy(filePath,start_dir);
-  // Temporary char array for filename
-  char nameStr[128];
-  DIR tdir;
-  FRESULT fret;
-  FILINFO finfo;
-  bool bnomore;
-  uint8_t mret;
-  uint8_t default_select;
+  const char* answers[BROWSER_ROWS];
+  int page = 0;
+  uint8_t default_select = 1;
 
+  for (int i = 0; i < BROWSER_ROWS; i++) answers[i] = browserNames[i];
 
-browserstart:
+  strncpy(filePath,start_dir,sizeof(filePath) - 1);
+  filePath[sizeof(filePath) - 1] = 0;
 
-  // Print title
-  OledClear();
-  OledShowString(0,0,(char *)browserTitle,8);
-
-  // Set currFile back to 0
-  currFile = 0;
-  currPage = 1;
-  lastPage = 1;
-  bnomore = false;
-
-  // Open filepath directory
-  if (f_opendir(&tdir,filePath) != FR_OK) {
-    OledClear();
-    print_Error("SD Error", true);
-  }
-  f_chdir(filePath);
-
-next_page:
-
-  menucnt = 0;
-  while(1)
+  while (1)
   {
-    fret = f_readdir(&tdir,&finfo);
-    if(fret == FR_OK)
+    boolean hasMore;
+    int count = readBrowserPage(filePath,page,&hasMore);
+    if (count < 0)
     {
-      //到底了或者菜单填满了
-      if(finfo.fname[0] == 0x00)
-      {
-        //
-        bnomore = true;
-        break;
-      }
-
-      //if(finfo.altname[0])strcpy(fileNames[currFile],finfo.fname);else
-      strcpy(fileNames[currFile],finfo.fname);
-      strcpy(tanswers[menucnt],fileNames[currFile]);
-      currFile++;
-      menucnt++;
-      printf("\nfile:[%s]-[%s]",finfo.fname,finfo.altname);
-
-      
-      if(menucnt >= 7)
-      {
-        //
-        //lastPage++;
-        break;
-      }
+      OledClear();
+      print_Error("SD Error", true);
     }
-    else break;
-  }
 
-  default_select = 1;
+    uint8_t mret = questionBox_OLED((char *)browserTitle,answers,count,default_select,0,1);
+    default_select = 1;
 
-next_page1:
-
-  mret = questionBox_OLED((char *)browserTitle,(const char **)tanswers,menucnt,default_select,0, 1);
-  switch(mret)
-  {
-    case MENU_CANCEL:
+    switch (mret)
     {
-      for(int i = sizeof(filePath) - 1;i>0;i--)
+      case MENU_CANCEL:
       {
-        //
-        if(filePath[i] == '/'||filePath[i] == '\\')
+        // One directory up
+        char * slash = strrchr(filePath,'/');
+        if (slash == filePath || slash == NULL) strcpy(filePath,"/");
+        else *slash = 0;
+        page = 0;
+      }
+      break;
+
+      case MENU_PGUP:
+      case MENU_UPUP:
+        if (page > 0) page--;
+        break;
+
+      case MENU_PGDN:
+      case MENU_DOWNDOWN:
+        if (hasMore) page++;
+        else default_select = count;
+        break;
+
+      default:
+        if (mret < MENU_1 || mret > count) break;
+        if (!appendToFilePath(browserNames[mret - 1]))
         {
-          //
-          filePath[i] = 0x00;
+          print_Error("Path is too long!", false);
+          delay(2000);
           break;
         }
-      }
-      f_closedir(&tdir);
-      goto browserstart;
+        if (!browserIsDir[mret - 1]) return;
+        page = 0;
+        break;
     }
-    break;
-    case MENU_1:
-    case MENU_2:
-    case MENU_3:
-    case MENU_4:
-    case MENU_5:
-    case MENU_6:
-    case MENU_7:
-    {
-      //
-      FIL tf;
-      fret = f_open(&tf,tanswers[mret - 1],FA_OPEN_EXISTING);
-      if(fret != FR_OK)
-      {
-        //
-        strcat(filePath,"/");
-        strcat(filePath,tanswers[mret - 1]);
-        f_closedir(&tdir);
-        goto browserstart;
-      }
-      else
-      {
-        //
-        f_close(&tf);
-        strcat(filePath,"/");
-        strcat(filePath,tanswers[mret - 1]);
-        return;
-      }
-    }
-    break;
-    case MENU_PGUP:
-    case MENU_UPUP:
-    {
-      //
-      if(currPage > 1)
-      {
-        currPage--;
-        for(int i = 0;i<7;i++)
-        {
-          //
-          strcpy(tanswers[i],fileNames[(currPage - 1)*7 + i]); 
-        }
-        bnomore = false;
-        menucnt = 7;
-      }
-      default_select = 1;
-      goto next_page1;
-    }
-    break;
-    case MENU_PGDN:
-    case MENU_DOWNDOWN:
-    {
-      //
-      if(bnomore)
-      {
-        default_select = menucnt;
-        goto next_page1;
-      }
-      currPage++;
-      if(currPage > lastPage)
-      {
-        //
-        lastPage++;
-        goto next_page;
-      }
-      else
-      {
-        //
-        menucnt=0;
-        bnomore = false;
-        for(int i=0;i<7;i++)
-        {
-          //
-          if((currPage - 1)*7 + i < currFile)
-          {
-            strcpy(tanswers[i],fileNames[(currPage - 1)*7 + i]);
-            menucnt++;
-          }
-          else
-          {
-            //
-            bnomore = true;
-            break;
-          }
-        }
-        default_select = 1;
-        goto next_page1;
-      }
-
-    }
-    break;
-    default:
-    {
-      //
-      print_Error("File Err...",1);
-    }
-    break;
   }
-
-  /*
-
-  // Count files in directory
-  while (myFile.openNext(&myDir, O_READ)) {
-    // Ignore if hidden
-    if (myFile.isHidden()) {
-    }
-    // Indicate a directory.
-    else if (myFile.isDir()) {
-      currFile++;
-    }
-    // It's just a file
-    else if (myFile.isFile()) {
-      currFile++;
-    }
-    myFile.close();
-  }
-  myDir.close();
-
-  // "Calculate number of needed pages"
-  if (currFile < 8)
-    numPages = 1;
-  else if (currFile < 15)
-    numPages = 2;
-  else if (currFile < 22)
-    numPages = 3;
-  else if (currFile < 29)
-    numPages = 4;
-  else if (currFile < 36)
-    numPages = 5;
-
-  // Fill the array "answers" with 7 options to choose from in the file browser
-  char answers[7][20];
-
-page:
-
-  // If there are less than 7 entries, set count to that number so no empty options appear
-  byte count;
-  if (currFile < 8)
-    count = currFile;
-  else if (currPage == 1)
-    count = 7;
-  else if (currFile < 15)
-    count = currFile - 7;
-  else if (currPage == 2)
-    count = 7;
-  else if (currFile < 22)
-    count = currFile - 14;
-  else if (currPage == 3)
-    count = 7;
-  else if (currFile < 29)
-    count = currFile - 21;
-  else {
-    display_Clear();
-    println_Msg(F("Too many files"));
-    display_Update();
-    println_Msg(F(""));
-    println_Msg(F("Press Button..."));
-    display_Update();
-    wait();
-  }
-
-  // Open filepath directory
-  if (!myDir.open(filePath)) {
-    display_Clear();
-    print_Error(F("SD Error"), true);
-  }
-
-  int countFile = 0;
-  byte i = 0;
-  // Cycle through all files
-  while ((myFile.openNext(&myDir, O_READ)) && (i < 8)) {
-    // Get name of file
-    myFile.getName(nameStr, FILENAME_LENGTH);
-
-    // Ignore if hidden
-    if (myFile.isHidden()) {
-    }
-    // Directory
-    else if (myFile.isDir()) {
-      if (countFile == ((currPage - 1) * 7 + i)) {
-        snprintf(fileNames[i], FILENAME_LENGTH, "%s%s", "/", nameStr);
-        i++;
-      }
-      countFile++;
-    }
-    // File
-    else if (myFile.isFile()) {
-      if (countFile == ((currPage - 1) * 7 + i)) {
-        snprintf(fileNames[i], FILENAME_LENGTH, "%s", nameStr);
-        i++;
-      }
-      countFile++;
-    }
-    myFile.close();
-  }
-  myDir.close();
-
-  for (byte i = 0; i < 8; i++ ) {
-    // Copy short string into fileOptions
-    snprintf( answers[i], FILEOPTS_LENGTH, "%s", fileNames[i] );
-  }
-
-  // Create menu with title and 1-7 options to choose from
-  unsigned char answer = question_box(browserTitle, answers, count, 0);
-
-  // Check if the page has been switched
-  if (currPage != lastPage) {
-    lastPage = currPage;
-    goto page;
-  }
-
-  // Check if we are supposed to go back to the root dir
-  if (root) {
-    // Change working dir to root
-    filePath[0] = '/';
-    filePath[1] = '\0';
-    sd.chdir("/");
-    // Start again
-    root = 0;
-    goto browserstart;
-  }
-
-  // wait for user choice to come back from the question box menu
-  switch (answer)
-  {
-    case 0:
-      strncpy(fileName, fileNames[0], FILENAME_LENGTH - 1);
-      break;
-
-    case 1:
-      strncpy(fileName, fileNames[1], FILENAME_LENGTH - 1);
-      break;
-
-    case 2:
-      strncpy(fileName, fileNames[2], FILENAME_LENGTH - 1);
-      break;
-
-    case 3:
-      strncpy(fileName, fileNames[3], FILENAME_LENGTH - 1);
-      break;
-
-    case 4:
-      strncpy(fileName, fileNames[4], FILENAME_LENGTH - 1);
-      break;
-
-    case 5:
-      strncpy(fileName, fileNames[5], FILENAME_LENGTH - 1);
-      break;
-
-    case 6:
-      strncpy(fileName, fileNames[6], FILENAME_LENGTH - 1);
-      break;
-
-      //case 7:
-      // File import
-      //break;
-  }
-
-  // Add directory to our filepath if we just entered a new directory
-  if (fileName[0] == '/') {
-    // add dirname to path
-    strcat(filePath, fileName);
-    // Remove / from dir name
-    char* dirName = fileName + 1;
-    // Change working dir
-    sd.chdir(dirName);
-    // Start browser in new directory again
-    goto browserstart;
-  }
-  else {
-    // Afer everything is done change SD working directory back to root
-    sd.chdir("/");
-  }
-  filebrowse = 0;
-
-  */
 }
