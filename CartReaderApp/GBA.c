@@ -896,30 +896,46 @@ void send_GBA(word currAddr, word numBits)
 }
 
 
+// Select the eeprom: it answers if all upper address lines are high while CS_ROM goes low
+// (A23 on small carts, A7-A23 on 32MB carts). Afterwards only A0/D0 is driven.
+static void selectEEP_GBA()
+{
+  // A16-A23
+  GPIO_CTL1(ADDR_3) = 0x33333333;
+  GPIO_OCTL(ADDR_3) |= 0xFF00;
+  // A0-A15
+  GPIO_OCTL(ADDR_1) |= 0xFFF0;
+  GPIO_OCTL(ADDR_2) |= 0x0F00;
+  GPIO_CTL1(ADDR_1) = 0x33333333;//A0-A7
+  GPIO_CTL0(ADDR_1) = (GPIO_CTL0(ADDR_1)&0xFFFF) + 0x33330000;//A12-A15
+  GPIO_CTL1(ADDR_2) = (GPIO_CTL1(ADDR_2)&0xFFFF0000) + 0x3333;//A8-A11
+  delay_GBA();
+
+  // The address is taken over here
+  gpio_bit_reset(CTRLGBA,CS_ROM);
+  delay_GBA();
+
+  // Release D1-D15, D0 stays an output
+  GPIO_CTL1(ADDR_1) = 0x44444443;
+  GPIO_CTL0(ADDR_1) = (GPIO_CTL0(ADDR_1)&0xFFFF) + 0x44440000;
+  GPIO_CTL1(ADDR_2) = (GPIO_CTL1(ADDR_2)&0xFFFF0000) + 0x4444;
+}
+
+
 // Write 512K eeprom block
 // Returns false if the eeprom does not answer
 boolean writeBlock_EEP(word startAddr, word eepSize) 
 {
   // Setup
-  // Set A0(PF0) to Output
-  gpio_init(ADDR_1,GPIO_MODE_OUT_PP,GPIO_OSPEED_50MHZ,GPIO_PIN_8|GPIO_PIN_7);
-  // Set A23/D7(PC7) to Output
-  //gpio_init(ADDR_1,GPIO_MODE_OUT_PP,GPIO_OSPEED_50MHZ,GPIO_PIN_7);
-
   // Set CS_ROM(PH3) WR(PH5) RD(PH6) to High
   gpio_bit_set(CTRLGBA,GBA_RD|GBA_WR|CS_ROM);
-  // Set A0(PF0) to High
-  // Set A23/D7(PC7) to High
-  gpio_bit_set(ADDR_1,GPIO_PIN_8|GPIO_PIN_7);
-  
 
   __asm__("nop\n\t""nop\n\t");
 
   // Write 64*8=512 bytes
   for (word currAddr = startAddr; currAddr < startAddr + 64; currAddr++) 
   {
-    // Set CS_ROM(PH3) to LOW
-    gpio_bit_reset(CTRLGBA,CS_ROM);
+    selectEEP_GBA();
 
     // Send write request "10"
     // Set A0(PF0) to High
@@ -961,20 +977,23 @@ boolean writeBlock_EEP(word startAddr, word eepSize)
     // Set CS_ROM(PH3) to High
     gpio_bit_set(CTRLGBA,CS_ROM);
 
-    // Wait until done
-    // Set A0(PF0) to Input
-    gpio_init(ADDR_1,GPIO_MODE_IN_FLOATING,GPIO_OSPEED_50MHZ,GPIO_PIN_8);
-
+    // Wait until done, D0 is high when the eeprom is ready
     // Interrupts are disabled here, so getSystick() does not work
     unsigned long tries = 1000000;
+    byte ready;
     do {
       if (--tries == 0) return false;
-      // Set  CS_ROM(PH3) RD(PH6) to LOW
-      gpio_bit_reset(CTRLGBA,CS_ROM);
-      // Set  CS_ROM(PH3) RD(PH6) to High
+      selectEEP_GBA();
+      // Set A0(PF0) to Input
+      gpio_init(ADDR_1,GPIO_MODE_IN_FLOATING,GPIO_OSPEED_50MHZ,GPIO_PIN_8);
+      gpio_bit_reset(CTRLGBA,GBA_RD);
+      delay_GBA();
+      delay_GBA();
+      ready = (GPIO_ISTAT(ADDR_1) >> 8) & 0x1;
+      gpio_bit_set(CTRLGBA,GBA_RD);
       gpio_bit_set(CTRLGBA,CS_ROM);
     }
-    while (((GPIO_ISTAT(ADDR_1) >> 8) & 0x1) == 0);
+    while (!ready);
 
     // Set A0(PF0) to Output
     gpio_init(ADDR_1,GPIO_MODE_OUT_PP,GPIO_OSPEED_50MHZ,GPIO_PIN_8);
@@ -985,23 +1004,14 @@ boolean writeBlock_EEP(word startAddr, word eepSize)
 // Reads 512 bytes from eeprom
 void readBlock_EEP(word startAddress, word eepSize) {
   // Setup
-  // Set A0(PF0) to Output
-  // Set A23/D7(PC7) to Output
-  gpio_init(ADDR_1,GPIO_MODE_OUT_PP,GPIO_OSPEED_50MHZ,GPIO_PIN_8|GPIO_PIN_7);
-
   // Set CS_ROM(PH3) WR(PH5) RD(PH6) to High
   gpio_bit_set(CTRLGBA,GBA_RD|GBA_WR|CS_ROM);
-  // Set A0(PF0) to High
-  // Set A23/D7(PC7) to High
-  gpio_bit_set(ADDR_1,GPIO_PIN_8|GPIO_PIN_7);
-
   __asm__("nop\n\t""nop\n\t");
 
   // Read 64*8=512 bytes
   for (word currAddr = startAddress; currAddr < startAddress + 64; currAddr++) 
   {
-    // Set CS_ROM(PH3) to LOW
-    gpio_bit_reset(CTRLGBA,CS_ROM);
+    selectEEP_GBA();
 
     // Send read request "11"
     // Set A0(PF0) to High
@@ -1037,10 +1047,9 @@ void readBlock_EEP(word startAddress, word eepSize) {
     __asm__("nop\n\t""nop\n\t""nop\n\t""nop\n\t""nop\n\t""nop\n\t""nop\n\t""nop\n\t");
 
     // Read data
+    selectEEP_GBA();
     // Set A0(PF0) to Input
     gpio_init(ADDR_1,GPIO_MODE_IN_FLOATING,GPIO_OSPEED_50MHZ,GPIO_PIN_8);
-    // Set CS_ROM(PH3) to low
-    gpio_bit_reset(CTRLGBA,CS_ROM);
 
     // Array that holds the bits
     bool tempBits[65];

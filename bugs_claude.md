@@ -223,7 +223,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### E3 - EEPROM saves use the wrong address line
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBA.c:855`, `GBA.c:936`, `GBA.c:918`
 - **Problem:** The EEPROM is selected by A23. According to the comments the code sets A23, but the pin it uses is A15 on this board. The wait loop after writing also never pulls RD low. Found by reading the code, not confirmed on a device.
 - **Fix:** All address lines are driven high when the EEPROM is selected, and RD is used in the wait loop.
