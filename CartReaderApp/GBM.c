@@ -83,18 +83,17 @@ void writeByte_GBM(word myAddress, byte myData)
 /**********************
   HELPER FUNCTIONS
 **********************/
-void printSdBuffer(word startByte, word numBytes) 
+// Show bytes of the buffer as hex, 10 bytes per row
+void printSdBuffer(word startByte, word numBytes, byte firstRow) 
 {
-  char tmsg[30] = {0};
-  for (int i = 0; i < numBytes; i++) 
+  for (int row = 0; row < numBytes / 10; row++) 
   {
+    char tmsg[21] = {0};
     for (byte c = 0; c < 10; c++) 
     {
-      // Convert to char array so we don't lose leading zeros
-      sprintf(tmsg,"%s%02X",tmsg,sdBuffer[startByte + i*10 + c]);
+      sprintf(tmsg + c*2,"%02X",sdBuffer[startByte + row*10 + c]);
     }
-    // Add a new line every 10 bytes
-    OledShowString(0,i,tmsg,8);
+    OledShowString(0,firstRow + row,tmsg,8);
   }
 }
 
@@ -545,8 +544,8 @@ void readMapping_GBM()
     sdClose(&tf);
 
     // Signal end of process
-    printSdBuffer(0, 20);
-    printSdBuffer(102, 20);
+    printSdBuffer(0, 20, 0);
+    printSdBuffer(102, 20, 2);
 
     OledShowString(0,5,"Saved to NP/",8);
     OledShowString(72,5,fileName,8);

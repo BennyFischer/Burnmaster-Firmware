@@ -179,7 +179,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### D3 - "Read Mapping" overwrites the stack
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBM.c:86`
 - **Problem:** Up to 400 characters are written into a 30 byte buffer.
 - **Fix:** Each row is built separately and the number of rows is calculated from the number of bytes.
