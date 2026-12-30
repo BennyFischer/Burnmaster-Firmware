@@ -67,6 +67,7 @@ void delayMicroseconds(uint16_t us);
 boolean isNameChar(byte c);
 int findHighestFolder(const char* basePath);
 int findHighestFile(const char* path, const char* prefix, const char* ext);
+boolean checkFileSize(const char* path, uint32_t minSize, uint32_t maxSize);
 boolean createDumpFolder(const char* basePath);
 
 #endif

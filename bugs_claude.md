@@ -84,7 +84,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### B2 - Writing a GBA flash save can delete it instead
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBA.c:1506`, `GBA.c:3491`, `GBA.c:3514`
 - **Problem:** The chip is erased before the file is selected. The code then appends `fileName` to the already complete path. If anything was dumped before, the file cannot be opened and the save is gone.
 - **Fix:** The file is selected and checked first, the chip is erased afterwards. The extra path handling is removed.

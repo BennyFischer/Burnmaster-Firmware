@@ -161,6 +161,29 @@ int findHighestFile(const char* path, const char* prefix, const char* ext)
 }
 
 /**
+ * Check that a file exists and has a usable size before a cartridge is erased or written
+ * Shows an error and returns false if not
+ */
+boolean checkFileSize(const char* path, uint32_t minSize, uint32_t maxSize)
+{
+  FILINFO finfo;
+
+  if (f_stat(path, &finfo) != FR_OK || (finfo.fattrib & AM_DIR)) {
+    print_Error("Can't open file!", false);
+    return false;
+  }
+  if (finfo.fsize < minSize) {
+    print_Error("File is too small!", false);
+    return false;
+  }
+  if (finfo.fsize > maxSize) {
+    print_Error("File is too big!", false);
+    return false;
+  }
+  return true;
+}
+
+/**
  * Create the next numbered folder below basePath (absolute path, e.g. "/GB/ROM/TETRIS")
  * and make it the current directory.
  * Sets the globals foldern and folder. Returns false on an SD card error.

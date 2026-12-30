@@ -1485,7 +1485,17 @@ void busyCheck_GBA(int currByte)
   GPIO_CTL1(ADDR_3) = 0x33333333;
 }
 
-void writeFLASH_GBA (boolean browseFile, unsigned long flashSize, uint32_t pos)
+// Let the user choose a save file. Call this before anything on the cartridge is erased or written.
+static boolean selectSaveFile_GBA(const char * title, unsigned long saveSize)
+{
+  filePath[0] = '\0';
+  fileBrowser("/",title);
+  OledClear();
+  return checkFileSize(filePath, saveSize, 0xFFFFFFFF);
+}
+
+// filePath has to be set before
+void writeFLASH_GBA (unsigned long flashSize, uint32_t pos)
 {
   // Output a HIGH signal on CS_ROM(PH3) WE_FLASH(PH5) and OE_FLASH(PH6)
   gpio_bit_set(CTRLGBA,GBA_RD|GBA_WR|CS_ROM);
@@ -1496,15 +1506,6 @@ void writeFLASH_GBA (boolean browseFile, unsigned long flashSize, uint32_t pos)
   GPIO_CTL0(ADDR_1) = (GPIO_CTL0(ADDR_1)&0xFFFF) + 0x33330000;//A12-A15
   GPIO_CTL1(ADDR_2) = (GPIO_CTL1(ADDR_2)&0xFFFF0000) + 0x3333;//A8-A11
   GPIO_CTL1(ADDR_3) = 0x33333333;
-
-  if (browseFile) 
-  {
-    filePath[0] = '\0';
-    fileBrowser("/","Select fla file");
-    // Create filepath
-    sprintf(filePath, "%s/%s", filePath, fileName);
-    OledClear();
-  }
 
   OledShowString(0,0,"Writing flash...",8);
    
@@ -3487,10 +3488,15 @@ uint8_t gbaMenu() {
             sprintf(tmsg,"ID: %s",flashid);
             print_Error(tmsg, true);
           }
+          if (!selectSaveFile_GBA("Select fla file", 65536))
+          {
+            setROM_GBA();
+            break;
+          }
           eraseFLASH_GBA();
           if (blankcheckFLASH_GBA(65536)) 
           {
-            writeFLASH_GBA(1, 65536, 0);
+            writeFLASH_GBA(65536, 0);
             verifyFLASH_GBA(65536, 0);
           }
           else 
@@ -3510,13 +3516,18 @@ uint8_t gbaMenu() {
             sprintf(tmsg,"ID: %s",flashid);
             print_Error(tmsg, true);
           }
+          if (!selectSaveFile_GBA("Select fla file", 131072))
+          {
+            setROM_GBA();
+            break;
+          }
           eraseFLASH_GBA();
           // 131072 bytes are divided into two 65536 byte banks
           switchBank_GBA(0x0);
           setROM_GBA();
           if (blankcheckFLASH_GBA(65536))
           {
-            writeFLASH_GBA(1, 65536, 0);
+            writeFLASH_GBA(65536, 0);
             verifyFLASH_GBA(65536, 0);
           }
           else 
@@ -3527,7 +3538,7 @@ uint8_t gbaMenu() {
           setROM_GBA();
           if (blankcheckFLASH_GBA(65536)) 
           {
-            writeFLASH_GBA(0, 65536, 65536);
+            writeFLASH_GBA(65536, 65536);
             verifyFLASH_GBA(65536, 65536);
           }
           else 
