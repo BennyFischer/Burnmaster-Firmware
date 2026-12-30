@@ -98,7 +98,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### B4 - CartTest overwrites the save without a warning
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GB.c:1958`, `GBA.c:3145`
 - **Problem:** Both cart tests write a test pattern to the cartridge RAM and flash. There is no confirmation.
 - **Fix:** A confirmation is shown first, with "Cancel" as the default.

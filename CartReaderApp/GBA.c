@@ -3147,6 +3147,7 @@ void TestMemGBA(boolean bFast)
 {
   //
   setup_GBA();
+  if (!confirmCartTest()) return;
   if(bFast){
     TestSRAM_GBA(0x2000);
     flashTest_GBA(0x20000);

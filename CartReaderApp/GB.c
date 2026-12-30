@@ -1953,6 +1953,7 @@ void TestMemGB(boolean bFast)
 {
   //
   setup_GB();
+  if (!confirmCartTest()) return;
   identifyCFI_GB();
   if(bFast){
     TestSramGB(8,0xA100);

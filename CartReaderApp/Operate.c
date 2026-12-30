@@ -234,6 +234,16 @@ unsigned char questionBox_OLED(char * question, const char* const answers[7], in
 
 
 
+// Ask before the cart tests overwrite the cartridge. "Cancel" is the default.
+boolean confirmCartTest()
+{
+  static const char* const options[] = {"Cancel", "Overwrite cart"};
+  boolean bret = questionBox_OLED("ERASES SAVE AND ROM!", options, 2, 1, 1, 1) == 2;
+  OledClear();
+  return bret;
+}
+
+
 uint8_t my_mkdir(char * dir)
 {
   //
