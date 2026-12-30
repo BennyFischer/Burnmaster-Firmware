@@ -135,7 +135,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### C4 - 2 KB SRAM is never read or written
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GB.c:235`
 - **Problem:** `sramBanks` stays 0 for this size. Reading creates an empty file, writing does nothing and reports "Verified OK".
 - **Fix:** Size code 1 uses one bank.

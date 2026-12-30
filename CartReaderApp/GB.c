@@ -233,6 +233,7 @@ void getCartInfo_GB()
 
   // SRAM size
   switch (sramSize) {
+    case 1:
     case 2:
       sramBanks = 1;
       break;
