@@ -1665,7 +1665,7 @@ bool writeCFI_GB() {
             i++;
             if (i > 2000) 
             {
-              if (currAddr >= 0x4000) 
+              if (currAddr < 0x4000) 
               { 
                 // This happens when trying to flash an MBC5 as if it was an MBC3. Retry to flash as MBC5, starting from last successfull byte.
                 currByte--;
@@ -1676,6 +1676,8 @@ bool writeCFI_GB() {
               else 
               { 
                 // If a timeout happens while trying to flash MBC5-style, flashing failed.
+                gpio_bit_set(CTRL,RD);
+                gpio_bit_set(CTRL,CS);
                 f_close(&tf);
                 return false;
               }
@@ -1932,7 +1934,7 @@ void testCFI_GB(uint16_t testBanks) {
             i++;
             if (i > 2000) 
             {
-              if (currAddr >= 0x4000) 
+              if (currAddr < 0x4000) 
               { 
                 // This happens when trying to flash an MBC5 as if it was an MBC3. Retry to flash as MBC5, starting from last successfull byte.
                 currByte--;
@@ -1942,6 +1944,9 @@ void testCFI_GB(uint16_t testBanks) {
               } 
               else 
               { 
+                gpio_bit_set(CTRL,RD);
+                gpio_bit_set(CTRL,CS);
+                print_Error("Write timeout!", false);
                 return;
               }
             }

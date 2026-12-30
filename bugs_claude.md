@@ -193,7 +193,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### D5 - Inverted timeout condition when flashing GB carts
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GB.c:1610`, `GB.c:1868`
 - **Problem:** The retry at 0x4000 is meant for bank 0, but is done for all other banks. They are then written to invalid addresses.
 - **Fix:** Condition corrected. Bank 0 is retried at 0x4000, all other cases report an error.
