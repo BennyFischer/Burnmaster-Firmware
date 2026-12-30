@@ -200,7 +200,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### D6 - Blank screen if the SD card cannot be mounted
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `main.c:432-440`, `main.c:282`
 - **Problem:** Mount errors stop the device without a message. Cards without FAT32 (for example exFAT) are not reported.
 - **Fix:** A message is shown, and OK restarts the device.

@@ -281,8 +281,7 @@ sd_error_enum sd_io_init(void)
     status = sd_cardstatus_get(&cardstate);
     if(cardstate & 0x02000000){
         printf("\r\n the card is locked!");
-        while (1){
-        }
+        print_Error("SD card is locked!",true);
     }
     if ((SD_OK == status) && (!(cardstate & 0x02000000)))
     {
@@ -432,11 +431,15 @@ void SDCardInit()
   if(res_sd == FR_NO_FILESYSTEM)
   {
           printf("\r\n!No File System...");
+          OledShowString(0,0,"No FAT32 file system\non the SD card.\nexFAT and NTFS are\nnot supported.",8);
+          print_Error("SD mount failed!",true);
   }
   else if(res_sd!=FR_OK)
   {
+          char tmsg[32];
           printf("\r\n!Mount Failed(%d)",res_sd);
-          while(1){};
+          sprintf(tmsg,"SD mount failed (%d)",res_sd);
+          print_Error(tmsg,true);
   }
   else
   {
