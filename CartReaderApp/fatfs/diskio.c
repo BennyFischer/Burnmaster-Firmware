@@ -113,9 +113,9 @@ DRESULT disk_read (
 		break;
 	case DEV_MMC :
 		if(count ==  1){
-			SD_state = sd_block_read((uint32_t *)buff, sector*SD_BLOCKSIZE, SD_BLOCKSIZE);
+			SD_state = sd_block_read((uint32_t *)buff, (uint64_t)sector*SD_BLOCKSIZE, SD_BLOCKSIZE);
 		}else{
-			SD_state=sd_multiblocks_read((uint32_t *)buff,sector*SD_BLOCKSIZE,SD_BLOCKSIZE,count);
+			SD_state=sd_multiblocks_read((uint32_t *)buff,(uint64_t)sector*SD_BLOCKSIZE,SD_BLOCKSIZE,count);
 		}
 
 		if(SD_state==SD_OK)
@@ -156,7 +156,7 @@ DRESULT disk_write (
 	UINT count			/* Number of sectors to write */
 )
 {
-	DRESULT res;
+	DRESULT res = RES_PARERR;
 	sd_error_enum SD_state;
 
 
@@ -167,9 +167,9 @@ DRESULT disk_write (
 	case DEV_MMC :
 		// translate the arguments here
 		if(count ==  1){
-			SD_state = sd_block_write((uint32_t *)buff, sector*SD_BLOCKSIZE, SD_BLOCKSIZE);
+			SD_state = sd_block_write((uint32_t *)buff, (uint64_t)sector*SD_BLOCKSIZE, SD_BLOCKSIZE);
 		}else{
-			SD_state=sd_multiblocks_write((uint32_t *)buff,sector*SD_BLOCKSIZE,SD_BLOCKSIZE,count);
+			SD_state=sd_multiblocks_write((uint32_t *)buff,(uint64_t)sector*SD_BLOCKSIZE,SD_BLOCKSIZE,count);
 		}
 
 		if(SD_state==SD_OK)

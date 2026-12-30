@@ -77,7 +77,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### B1 - SD cards larger than 4 GB can be corrupted
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `fatfs/diskio.c:116-172`, `fatfs/sdcard.c`
 - **Problem:** `sector * 512` is calculated with 32 bits and overflows at 4 GB. Accesses beyond that wrap around to the start of the card and can overwrite the file system.
 - **Fix:** The byte address is 64 bits wide down to the point where the driver converts it into a block number.
