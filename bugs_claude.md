@@ -121,7 +121,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### C2 - "Checksum matches" for GBA says nothing about the dump
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBA.c:570-622`, `GBA.c:3218`
 - **Problem:** Only the header is checked. Cancelling the size menu creates an empty file that can still be reported as correct. Cart data from the previous cartridge is kept if the header is invalid.
 - **Fix:** The whole file is compared with the cartridge, including its size. This makes a dump take noticeably longer. Cancelling the size menu cancels the dump. Cart data is reset before the header is read.

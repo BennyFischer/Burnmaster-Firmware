@@ -378,6 +378,13 @@ void getCartInfo_GBA()
   // Read Header into array
   OledClear();
 
+  // Forget the previous cartridge
+  cartSize = 0;
+  saveType = 0;
+  romVersion = 0;
+  cartID[0] = '\0';
+  checksumStr[0] = '\0';
+
   for (int currWord = 0; currWord < 96; currWord++) 
   {
     word tempWord = readWord_GBA(currWord<<1);
@@ -407,10 +414,6 @@ void getCartInfo_GBA()
     char tempStr[5] = {0};
     FIL tf;
     UINT rdt;
-
-    // cart not in list
-    cartSize = 0;
-    saveType = 0;
 
     // Get cart ID
     cartID[0] = (char)sdBuffer[0xAC];
@@ -577,10 +580,10 @@ void readROM_GBA()
   sdClose(&tf);
 }
 
-// Calculate the checksum of the dumped rom
+// Compare the dumped rom with the cartridge and check the header checksum
 boolean compare_checksum_GBA () 
 {
-  OledShowString(0,4,"Calculating Checksum",8);
+  OledShowString(0,4,"Verifying...",8);
 
   // folder and fileName were set by readROM_GBA
   f_chdir(folder);
@@ -590,31 +593,69 @@ boolean compare_checksum_GBA ()
   // If file exists
   if (f_open(&tf, fileName, FA_READ) == FR_OK) 
   {
-    // Read rom header
-    UINT rdt;
-    f_read(&tf,sdBuffer, 512,&rdt);
+    int calcChecksum = 0x00;
+    unsigned long wrongWords = 0;
+    boolean readError = (f_size(&tf) != cartSize);
+
+    for (unsigned long currAddress = 0; currAddress < cartSize && !readError; currAddress += 512)
+    {
+      UINT rdt = 0;
+      if (f_read(&tf,sdBuffer, 512,&rdt) != FR_OK || rdt != 512)
+      {
+        readError = true;
+        break;
+      }
+
+      if (currAddress % 16384 == 0)
+      {
+        LED_GREEN_BLINK;
+        showPersent(currAddress,cartSize,84,4);
+      }
+
+      // Calculate header checksum
+      if (currAddress == 0)
+      {
+        for (int n = 0xA0; n < 0xBD; n++) {
+          calcChecksum -= sdBuffer[n];
+        }
+        calcChecksum = (calcChecksum - 0x19) & 0xFF;
+      }
+
+      for (int currWord = 0; currWord < 256; currWord++)
+      {
+        if (readWord_GBA(currAddress + currWord*2) != ((word *)sdBuffer)[currWord]) wrongWords++;
+      }
+    }
     f_close(&tf);
 
-    // Calculate Checksum
-    int calcChecksum = 0x00;
-    for (int n = 0xA0; n < 0xBD; n++) {
-      calcChecksum -= sdBuffer[n];
+    if (readError)
+    {
+      print_Error("File is incomplete!", false);
+      return 0;
     }
-    calcChecksum = (calcChecksum - 0x19) & 0xFF;
+    showPersent(1,1,84,4);
+
+    if (wrongWords > 0)
+    {
+      char tmsg[32];
+      sprintf(tmsg,"%lu words differ!",wrongWords);
+      print_Error(tmsg, false);
+      return 0;
+    }
 
     // Turn into string
     sprintf(calcChecksumStr, "%02X", calcChecksum);
 
     if (strcmp(calcChecksumStr, checksumStr) == 0) 
     {
-      OledShowString(0,5,"Checksum matches",8);
+      OledShowString(0,5,"Dump matches cart",8);
       return 1;
     }
     else 
     {
-      OledShowString(0,5,"Result: ",8);
-      OledShowString(50,5,calcChecksumStr,8);
-      print_Error("Checksum Error", false);
+      print_Error("Header checksum bad", false);
+      OledShowString(0,6,"Result: ",8);
+      OledShowString(50,6,calcChecksumStr,8);
       return 0;
     }
   }
@@ -3212,6 +3253,8 @@ uint8_t gbaMenu() {
       break;
     case MENU_2:
       // Read rom
+      // A cart can have 32MB at most, ask if the size in gba.txt is unusable
+      if (cartSize > 32) cartSize = 0;
       switch (cartSize)
       {
         case 0:
@@ -3254,31 +3297,13 @@ uint8_t gbaMenu() {
           }
           break;
 
-        case 1:
-          // 1MB
-          cartSize = 0x100000;
-          break;
-
-        case 4:
-          // 4MB
-          cartSize = 0x400000;
-          break;
-
-        case 8:
-          // 8MB
-          cartSize = 0x800000;
-          break;
-
-        case 16:
-          // 16MB
-          cartSize = 0x1000000;
-          break;
-
-        case 32:
-          // 32MB
-          cartSize = 0x2000000;
+        default:
+          // Size from gba.txt in MB
+          cartSize = cartSize * 0x100000;
           break;
       }
+      // Size menu was cancelled
+      if (cartSize == 0) break;
       OledClear();
       // Change working dir to root
       readROM_GBA();
