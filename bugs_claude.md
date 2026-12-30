@@ -61,7 +61,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### A8 - "Flash Cart and Save" does not find the save
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GB.c:2046-2079`
 - **Problem:** The search starts at the old flash counter, which is no longer written. It also searches by the name of the ROM file, while saves are stored by the title in the ROM header.
 - **Fix:** Searches the SD card from the highest numbered folder downwards, first by header title, then by ROM file name.

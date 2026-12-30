@@ -1979,6 +1979,31 @@ static const char GBFlashItem7[] = "Reset";
 static const char* const menuOptionsGBFlash[] = {GBFlashItem1, GBFlashItem2, GBFlashItem3, GBFlashItem4, GBFlashItem5, GBFlashItem7};
 
 
+// Find the newest save in /GB/SAVE/<name>/<number>/<name>.sav
+// Sets filePath and foldern if there is one
+static boolean findSave_GB(const char * name)
+{
+  char path[FILEPATH_LENGTH];
+  FILINFO tfinfo;
+
+  snprintf(path, sizeof(path), "/GB/SAVE/%s", name);
+  for (int i = findHighestFolder(path); i >= 0; i--)
+  {
+    if (snprintf(path, sizeof(path), "/GB/SAVE/%s/%d/%s.sav", name, i, name) >= (int)sizeof(path))
+    {
+      return false;
+    }
+    if (f_stat(path,&tfinfo) == FR_OK)
+    {
+      strcpy(filePath, path);
+      foldern = i;
+      return true;
+    }
+  }
+  return false;
+}
+
+
 uint8_t gbFlashMenu()
 {
   //
@@ -2023,52 +2048,38 @@ uint8_t gbFlashMenu()
         //
         OledClear();
         OledShowString(0,0,"Save Sram Data:",8);
-        //Get the save file name
-        char * cpos = strrchr(filePath,'/');
-        if(cpos){cpos++;strcpy(fileName,cpos);}
-        else strcpy(fileName,filePath);
-        //Remove file ext name
-        int pos = -1;
-        while (fileName[++pos] != '\0') {
-          if (fileName[pos] == '.') {
-            fileName[pos] = '\0';
-            break;
-          }
+        bool saveFound = findSave_GB(romName);
+        if (!saveFound)
+        {
+          // Not stored under the header title, try the name of the rom file
+          char romFile[FILENAME_LENGTH];
+          char * cpos = strrchr(filePath,'/');
+          strncpy(romFile, cpos ? cpos + 1 : filePath, sizeof(romFile) - 1);
+          romFile[sizeof(romFile) - 1] = '\0';
+          //Remove file ext name
+          cpos = strrchr(romFile,'.');
+          if (cpos) *cpos = '\0';
+          saveFound = findSave_GB(romFile);
         }
 
-
-        sprintf(filePath, "/GB/SAVE/%s/", fileName);
-        bool saveFound = false;
-        FILINFO tfinfo;
-        if (f_stat(filePath,&tfinfo) == FR_OK) 
+        if (saveFound)
         {
-          foldern = load_dword();
-          for (int i = foldern; i >= 0; i--) 
+          char tmsg[64] = {0};
+          sprintf(tmsg,"Save number %d found.",foldern);
+          OledShowString(0,1,tmsg,8);
+
+          writeSRAM_GB();
+
+          unsigned long wrErrors = verifySRAM_GB();
+          if (wrErrors == 0) 
           {
-            sprintf(filePath, "/GB/SAVE/%s/%d/%s.SAV", fileName, i, fileName);
-            if (f_stat(filePath,&tfinfo) == FR_OK) 
-            {
-              //
-              char tmsg[64] = {0};
-              sprintf(tmsg,"Save number %d found.",i);
-              OledShowString(0,1,tmsg,8);
-              saveFound = true;
-
-              writeSRAM_GB();
-
-              unsigned long wrErrors = verifySRAM_GB();
-              if (wrErrors == 0) 
-              {
-                OledShowString(0,2,"Verified OK",8);
-              }
-              else 
-              {
-                sprintf(tmsg,"Error: %d bytes.",wrErrors);
-                OledShowString(0,2,tmsg,8);
-                print_Error("Did not verify...", false);
-              }
-              break;
-            }
+            OledShowString(0,2,"Verified OK",8);
+          }
+          else 
+          {
+            sprintf(tmsg,"Error: %d bytes.",wrErrors);
+            OledShowString(0,2,tmsg,8);
+            print_Error("Did not verify...", false);
           }
         }
         
