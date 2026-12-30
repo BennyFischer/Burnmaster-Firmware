@@ -573,14 +573,7 @@ boolean compare_checksum_GBA ()
 {
   OledShowString(0,4,"Calculating Checksum",8);
 
-  strcpy(fileName, romName);
-  strcat(fileName, ".gba");
-
-  // last used rom folder
-  char basePath[64];
-  sprintf(basePath, "/GBA/ROM/%s", romName);
-  int highestFolder = findHighestFolder(basePath);
-  sprintf(folder, "/GBA/ROM/%s/%d", romName, highestFolder);
+  // folder and fileName were set by readROM_GBA
   f_chdir(folder);
 
 

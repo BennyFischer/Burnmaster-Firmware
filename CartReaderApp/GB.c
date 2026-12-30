@@ -568,15 +568,7 @@ uint16_t calc_checksum_GB (char* fileName, char* folder) {
 boolean compare_checksum_GB() {
   OledShowString(0,3,"Calculating Checksum",8);
 
-  strcpy(fileName, romName);
-  strcat(fileName, ".GB");
-
-  // Find the highest existing folder number
-  char basePath[64];
-  sprintf(basePath, "GB/ROM/%s", romName);
-  int highestFolder = findHighestFolder(basePath);
-  sprintf(folder, "GB/ROM/%s/%d", romName, highestFolder);
-
+  // folder and fileName were set by readROM_GB
   char calcsumStr[5];
   sprintf(calcsumStr, "%04X", calc_checksum_GB(fileName, folder));
 

@@ -18,7 +18,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### A2 - Checksum check may look at an older dump
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBA.c:580`, `GB.c:577`
 - **Problem:** After dumping, the check searches the highest numbered folder again instead of using the folder that was just written. The two can differ.
 - **Fix:** The check uses the folder and file name set by the dump itself.
