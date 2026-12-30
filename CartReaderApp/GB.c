@@ -447,26 +447,21 @@ void readROM_GB() {
 
   // Find the highest existing folder number and use next one
   char basePath[64];
-  sprintf(basePath, "GB/ROM/%s", romName);
-  int highestFolder = findHighestFolder(basePath);
-  foldern = highestFolder + 1;  // Use next folder number
-  
-  f_chdir("/");
-  sprintf(folder, "GB/ROM/%s/%d", romName, foldern);
+  sprintf(basePath, "/GB/ROM/%s", romName);
 
   FRESULT rst;
   FIL tfile;
 
-  rst = my_mkdir(folder);
-  rst = f_chdir(folder);
-
   OledClear();
+  if (!createDumpFolder(basePath)) {
+    print_Error("Can't create folder", true);
+  }
   OledShowString(0,0,"Saving to ",8);
   OledShowString(4,1,folder,8);
   //printf("/..."));
 
   //open file on sd card
-  rst = f_open(&tfile,fileName, FA_CREATE_ALWAYS|FA_WRITE);
+  rst = f_open(&tfile,fileName, FA_CREATE_NEW|FA_WRITE);
   if (rst != FR_OK) {
     print_Error("Can't create file", 1);
   }
@@ -601,17 +596,14 @@ void readSRAM_GB() {
 
     // Find the highest existing folder number and use next one
     char basePath[64];
-    sprintf(basePath, "GB/SAVE/%s", romName);
-    int highestFolder = findHighestFolder(basePath);
-    foldern = highestFolder + 1;  // Use next folder number
-    
-    sprintf(folder, "GB/SAVE/%s/%d", romName, foldern);
-    my_mkdir(folder);
-    f_chdir(folder);
+    sprintf(basePath, "/GB/SAVE/%s", romName);
+    if (!createDumpFolder(basePath)) {
+      print_Error("Can't create folder", true);
+    }
 
     //open file on sd card
     FIL tfile;
-    if (f_open(&tfile, fileName, FA_CREATE_ALWAYS|FA_WRITE) != FR_OK) {
+    if (f_open(&tfile, fileName, FA_CREATE_NEW|FA_WRITE) != FR_OK) {
       print_Error("SD Error", true);
     }
 

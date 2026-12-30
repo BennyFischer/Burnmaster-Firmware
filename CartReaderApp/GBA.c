@@ -633,13 +633,11 @@ void readSRAM_GBA(boolean browseFile, unsigned long sramSize, uint32_t pos)
 
     // create a new folder for the save file
     char basePath[64];
-    sprintf(basePath, "GBA/SAVE/%s", romName);
-    int highestFolder = findHighestFolder(basePath);
-    foldern = highestFolder + 1;  // Use next folder number
-    
-    sprintf(folder, "GBA/SAVE/%s/%d", romName, foldern);
-    my_mkdir(folder);
-    f_chdir(folder);
+    sprintf(basePath, "/GBA/SAVE/%s", romName);
+    if (!createDumpFolder(basePath))
+    {
+      print_Error("Can't create folder!", true);
+    }
 
     // Save location
     OledShowString(0,0,"Saving to :",8);
@@ -1109,13 +1107,11 @@ void readEeprom_GBA(word eepSize) {
 
   // create a new folder for the save file
   char basePath[64];
-  sprintf(basePath, "GBA/SAVE/%s", romName);
-  int highestFolder = findHighestFolder(basePath);
-  foldern = highestFolder + 1;  // Use next folder number
-
-  sprintf(folder, "GBA/SAVE/%s/%d", romName, foldern);
-  my_mkdir(folder);
-  f_chdir(folder);
+  sprintf(basePath, "/GBA/SAVE/%s", romName);
+  if (!createDumpFolder(basePath))
+  {
+    print_Error("Can't create folder!", true);
+  }
 
   // Save location
   OledShowString(0,0,"Saving to :",8);
@@ -1124,7 +1120,7 @@ void readEeprom_GBA(word eepSize) {
   FIL tf;
 
   //open file on sd card
-  if (f_open(&tf, fileName, FA_CREATE_ALWAYS | FA_WRITE) != FR_OK) 
+  if (f_open(&tf, fileName, FA_CREATE_NEW | FA_WRITE) != FR_OK) 
   {
     print_Error("SD File Error!", true);
   }
@@ -1408,13 +1404,11 @@ void readFLASH_GBA (boolean browseFile, unsigned long flashSize, uint32_t pos)
 
     // create a new folder for the save file
     char basePath[64];
-    sprintf(basePath, "GBA/SAVE/%s", romName);
-    int highestFolder = findHighestFolder(basePath);
-    foldern = highestFolder + 1;  // Use next folder number
-
-    sprintf(folder, "GBA/SAVE/%s/%d", romName, foldern);
-    my_mkdir(folder);
-    f_chdir(folder);
+    sprintf(basePath, "/GBA/SAVE/%s", romName);
+    if (!createDumpFolder(basePath))
+    {
+      print_Error("Can't create folder!", true);
+    }
 
     // Save location
     OledShowString(0,0,"Saving to :",8);

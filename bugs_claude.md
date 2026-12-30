@@ -25,7 +25,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### A3 - Second GB ROM dump without restart overwrites folder 0
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GB.c:450-454`, also the save functions in `GB.c` and `GBA.c`
 - **Problem:** The search uses the relative path `GB/ROM/<name>` before `f_chdir("/")`. After the first dump the current directory is the dump folder, so the search finds nothing and starts again at 0.
 - **Fix:** All dump functions use `createDumpFolder()` with absolute paths and `FA_CREATE_NEW`.
