@@ -172,7 +172,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### D2 - File browser: empty folders and no way out
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `Operate.c:316`
 - **Problem:** Empty folders lead to invalid memory accesses. The browser cannot be left without choosing a file.
 - **Fix:** Empty folders show an entry that leads back. Cancel in the root folder leaves the browser, and all callers stop without changing the cartridge.

@@ -677,8 +677,13 @@ boolean compare_checksum_GBA ()
 static boolean selectSaveFile_GBA(const char * title, unsigned long saveSize)
 {
   filePath[0] = '\0';
-  fileBrowser("/",title);
+  boolean selected = fileBrowser("/",title);
   OledClear();
+  if (!selected)
+  {
+    OledShowString(0,0,"Cancelled",8);
+    return false;
+  }
   return checkFileSize(filePath, saveSize, 0xFFFFFFFF);
 }
 
@@ -2756,8 +2761,13 @@ void flashRepro_GBA()
 
     // Launch file browser
     filePath[0] = '\0';
-    fileBrowser("/","Select gba file:");
+    boolean selected = fileBrowser("/","Select gba file:");
     OledClear();
+    if (!selected)
+    {
+      OledShowString(0,0,"Cancelled",8);
+      return;
+    }
 
     FIL tf;
     // Open file on sd card

@@ -362,7 +362,9 @@ static boolean appendToFilePath(const char * name)
   return true;
 }
 
-void fileBrowser(char * start_dir , const char * browserTitle) 
+// Let the user choose a file and store it in filePath
+// Returns false if the user cancels in the start directory
+boolean fileBrowser(char * start_dir , const char * browserTitle) 
 {
   const char* answers[BROWSER_ROWS];
   int page = 0;
@@ -383,13 +385,24 @@ void fileBrowser(char * start_dir , const char * browserTitle)
       print_Error("SD Error", true);
     }
 
+    // The menu needs at least one entry
+    boolean empty = (count == 0);
+    if (empty)
+    {
+      strcpy(browserNames[0],"(empty, go back)");
+      count = 1;
+    }
+
     uint8_t mret = questionBox_OLED((char *)browserTitle,answers,count,default_select,0,1);
     default_select = 1;
+    if (empty && mret == MENU_1) mret = MENU_CANCEL;
 
     switch (mret)
     {
       case MENU_CANCEL:
       {
+        if (strcmp(filePath,start_dir) == 0) return false;
+
         // One directory up
         char * slash = strrchr(filePath,'/');
         if (slash == filePath || slash == NULL) strcpy(filePath,"/");
@@ -417,7 +430,7 @@ void fileBrowser(char * start_dir , const char * browserTitle)
           delay(2000);
           break;
         }
-        if (!browserIsDir[mret - 1]) return;
+        if (!browserIsDir[mret - 1]) return true;
         page = 0;
         break;
     }

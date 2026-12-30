@@ -856,7 +856,7 @@ uint8_t gbmMenu()
       //OledClear();
       filePath[0] = '\0';
       // Launch file browser
-      fileBrowser("/","Select 1MB file:");
+      if (!fileBrowser("/","Select 1MB file:")) return 0;
       OledClear();
       // Write rom
       writeFlash_GBM();
@@ -883,7 +883,7 @@ uint8_t gbmMenu()
       // Clear filepath
       filePath[0] = '\0';
       // Launch file browser
-      fileBrowser("/","Select MAP file");
+      if (!fileBrowser("/","Select MAP file")) return 0;
       OledClear();
       // Clear screen
       OledClear();

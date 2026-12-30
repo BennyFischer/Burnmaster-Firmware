@@ -916,8 +916,12 @@ void writeFlash29F_GB(byte MBC, boolean flashErase) {
   // Launch filebrowser
   filePath[0] = '\0';
   f_chdir("/");
-  fileBrowser("/","Select file:");
+  boolean selected = fileBrowser("/","Select file:");
   OledClear();
+  if (!selected) {
+    OledShowString(0,0,"Cancelled",8);
+    return;
+  }
 
   FIL tf;
   UINT rdt;
@@ -2074,7 +2078,7 @@ uint8_t gbFlashMenu()
     case 1:
       // Flash CFI
       // Launch filebrowser
-      fileBrowser("/","Select file:");
+      if (!fileBrowser("/","Select file:")) return 0;
       OledClear();
       identifyCFI_GB();
       if (!writeCFI_GB()) {
@@ -2085,7 +2089,7 @@ uint8_t gbFlashMenu()
 
     case 2:
       // Flash CFI and Save
-      fileBrowser("/","Select file:");
+      if (!fileBrowser("/","Select file:")) return 0;
       OledClear();
       identifyCFI_GB();
       if (!writeCFI_GB()) {
@@ -2268,7 +2272,7 @@ uint8_t gbMenu()
         // Change working dir to root
         f_chdir("/");
         filePath[0] = '\0';
-        fileBrowser("/","Select sav file");
+        if (!fileBrowser("/","Select sav file")) return 0;
         OledClear();
         if (!checkFileSize(filePath, sramBytes_GB(), 0xFFFFFFFF)) break;
         writeSRAM_GB();
