@@ -186,7 +186,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### D4 - Endless loops without a timeout
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** erase, program and EEPROM wait loops in `GB.c`, `GBA.c`, `GBM.c`
 - **Problem:** With an unsuitable or badly connected cartridge the device hangs. In the EEPROM code, interrupts are disabled at that point. After a failed CFI detection the code goes on erasing.
 - **Fix:** All these loops have a timeout with an error message. A failed CFI detection stops the operation.

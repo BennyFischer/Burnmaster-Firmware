@@ -321,7 +321,10 @@ void eraseFlash_GBM()
   send_GBM1(0x0F, 0x5555, 0x40);
 
   // Wait for unprotect to complete
-  while ((readByte_GBM(0) & 0x80) != 0x80) {}
+  int waitStart = getSystick();
+  while ((readByte_GBM(0) & 0x80) != 0x80) {
+    checkTimeout(waitStart, 5000);
+  }
 
   // Send erase command
   send_GBM1(0x0F, 0x5555, 0xaa);
@@ -332,7 +335,10 @@ void eraseFlash_GBM()
   send_GBM1(0x0F, 0x5555, 0x10);
 
   // Wait for erase to complete
-  while ((readByte_GBM(0) & 0x80) != 0x80) {}
+  int waitStart2 = getSystick();
+  while ((readByte_GBM(0) & 0x80) != 0x80) {
+    checkTimeout(waitStart2, 300000);
+  }
 
   // Reset flashrom
   resetFlash_GBM();
@@ -415,7 +421,10 @@ void writeFlash_GBM()
     writeByte_GBM(0x5555, 0x40);
 
     // Check if flashrom is ready for writing or busy
-    while ((readByte_GBM(0) & 0x80) != 0x80) {}
+    int waitStart3 = getSystick();
+    while ((readByte_GBM(0) & 0x80) != 0x80) {
+      checkTimeout(waitStart3, 5000);
+    }
 
     // first bank: 0x0000-0x7FFF,
     word currAddress = 0x0;
@@ -456,7 +465,10 @@ void writeFlash_GBM()
         writeByte_GBM(0x5555, 0xA0);
 
         // Wait until flashrom is ready again
-        while ((readByte_GBM(0) & 0x80) != 0x80) {}
+        int waitStart4 = getSystick();
+        while ((readByte_GBM(0) & 0x80) != 0x80) {
+          checkTimeout(waitStart4, 5000);
+        }
 
         // Enable access to ports 0x120 and 0x2100
         send_GBM(0x09);
@@ -477,7 +489,10 @@ void writeFlash_GBM()
         writeByte_GBM(currAddress + 127, 0xFF);
 
         // Wait for write to complete
-        while ((readByte_GBM(currAddress) & 0x80) != 0x80) {}
+        int waitStart5 = getSystick();
+        while ((readByte_GBM(currAddress) & 0x80) != 0x80) {
+          checkTimeout(waitStart5, 5000);
+        }
       }
     }
 
@@ -575,7 +590,10 @@ void eraseMapping_GBM()
   send_GBM1(0x0F, 0x5555, 0x40);
 
   // Wait for unprotect to complete
-  while ((readByte_GBM(0) & 0x80) != 0x80) {}
+  int waitStart6 = getSystick();
+  while ((readByte_GBM(0) & 0x80) != 0x80) {
+    checkTimeout(waitStart6, 5000);
+  }
 
   // Send erase command
   send_GBM1(0x0F, 0x5555, 0xAA);
@@ -586,7 +604,10 @@ void eraseMapping_GBM()
   send_GBM1(0x0F, 0x5555, 0x04);
 
   // Wait for erase to complete
-  while ((readByte_GBM(0) & 0x80) != 0x80) {}
+  int waitStart7 = getSystick();
+  while ((readByte_GBM(0) & 0x80) != 0x80) {
+    checkTimeout(waitStart7, 5000);
+  }
 
   // Reset flashrom
   resetFlash_GBM();
@@ -668,7 +689,10 @@ void writeMapping_GBM()
     writeByte_GBM(0x5555, 0xE0);
 
     // Check if flashrom is ready for writing or busy
-    while ((readByte_GBM(0) & 0x80) != 0x80) {}
+    int waitStart8 = getSystick();
+    while ((readByte_GBM(0) & 0x80) != 0x80) {
+      checkTimeout(waitStart8, 5000);
+    }
 
     // Fill SD buffer
     UINT rdt;
@@ -691,7 +715,10 @@ void writeMapping_GBM()
     writeByte_GBM(0x5555, 0xA0);
 
     // Wait until flashrom is ready again
-    while ((readByte_GBM(0) & 0x80) != 0x80) {}
+    int waitStart9 = getSystick();
+    while ((readByte_GBM(0) & 0x80) != 0x80) {
+      checkTimeout(waitStart9, 5000);
+    }
 
     // Enable access to ports 0x120 and 0x2100
     send_GBM(0x09);

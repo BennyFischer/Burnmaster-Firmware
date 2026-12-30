@@ -264,6 +264,16 @@ void delay(int n) {
  
 }
 
+// Stop waiting for a cartridge that doesn't answer (restarts the device)
+// startTick: value of getSystick() when the waiting started
+void checkTimeout(int startTick, unsigned timeoutMs)
+{
+  if ((unsigned)ticks - (unsigned)startTick > timeoutMs)
+  {
+    print_Error("Cart timeout!", true);
+  }
+}
+
 void ResetSystem()
 {
   //

@@ -60,6 +60,7 @@ int getSystick();
 void SysClockInit();
 void SysTick_Handler(void);
 void delay(int n);
+void checkTimeout(int startTick, unsigned timeoutMs);
 void ResetSystem();
 void SysClockFree();
 

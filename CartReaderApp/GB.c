@@ -1029,7 +1029,9 @@ void writeFlash29F_GB(byte MBC, boolean flashErase) {
       // Read the status register
       byte statusReg = readByte_GB(0);
       // After a completed erase D7 will output 1
+      int waitStart = getSystick();
       while ((statusReg & 0x80) != 0x80) {
+        checkTimeout(waitStart, 300000);
         // Update Status
         statusReg = readByte_GB(0);
       }
@@ -1111,7 +1113,9 @@ void writeFlash29F_GB(byte MBC, boolean flashErase) {
             //PORTH &= ~(1 << 6);
 
             // Busy check
+            int waitStart2 = getSystick();
             while (((GPIO_ISTAT(DATA) >> 8) & 0x80) != (sdBuffer[currByte] & 0x80)) {
+              checkTimeout(waitStart2, 1000);
             }
 
             // Switch OE/RD(PH6) to HIGH
@@ -1168,7 +1172,9 @@ void writeFlash29F_GB(byte MBC, boolean flashErase) {
             gpio_bit_reset(CTRL,RD);
 
             // Busy check
+            int waitStart3 = getSystick();
             while (((GPIO_ISTAT(DATA) >> 8) & 0x80) != (sdBuffer[currByte] & 0x80)) {
+              checkTimeout(waitStart3, 1000);
 
             }
 
@@ -1313,8 +1319,9 @@ void startCFIMode(boolean x16Mode) {
 
 /* Identify the different flash chips.
    Sets the global variables flashBanks, flashX16Mode and flashSwitchLastBits
+   Returns false if there is no usable flash chip
 */
-void identifyCFI_GB() 
+boolean identifyCFI_GB() 
 {
   // Reset flash
   OledClear();
@@ -1369,18 +1376,26 @@ void identifyCFI_GB()
       flashX16Mode = true;
       flashSwitchLastBits = true;
     } else {
-      printf("CFI Query failed!");
-      WaitOKBtn();
-      return;
+      dataIn_GB();
+      print_Error("CFI Query failed!", false);
+      return false;
     }
   }
   dataIn_GB();
-  flashBanks = 1 << (readByteCompensated(0x4E) - 14); // - flashX16Mode);
+  byte sizeBits = readByteCompensated(0x4E); // chip size is 2^sizeBits
   dataOut_GB();
 
   // Reset flash
   writeByteCompensated(0xAAA, 0xf0);
   delay(100);
+
+  if (sizeBits < 14 || sizeBits > 30) {
+    dataIn_GB();
+    print_Error("Bad flash size!", false);
+    return false;
+  }
+  flashBanks = 1 << (sizeBits - 14); // - flashX16Mode);
+  return true;
 }
 
 // Write 29F032 flashrom
@@ -1492,7 +1507,9 @@ bool writeCFI_GB() {
       printf("curSector = %d,SA=0x%04x\n",currSector,SA);
 
       // After a completed erase D7 will output 1
+      int waitStart4 = getSystick();
       while ((statusReg | 0x7F) != 0xFF) {
+        checkTimeout(waitStart4, 30000);
         // Blink led
         delay(5);
         // Update Status
@@ -1827,7 +1844,9 @@ void testCFI_GB(uint16_t testBanks) {
       printf("curSector = %d,SA=0x%04x\n",currSector,SA);
 
       // After a completed erase D7 will output 1
+      int waitStart5 = getSystick();
       while ((statusReg | 0x7F) != 0xFF) {
+        checkTimeout(waitStart5, 30000);
         // Blink led
         delay(5);
         // Update Status
@@ -2008,14 +2027,15 @@ void TestMemGB(boolean bFast)
   //
   setup_GB();
   if (!confirmCartTest()) return;
-  identifyCFI_GB();
+  boolean flashFound = identifyCFI_GB();
   if(bFast){
     TestSramGB(8,0xA100);
-    testCFI_GB(8);
+    if (flashFound) testCFI_GB(8);
   }else{
     TestSramGB(8,0xBFFF);
-    testCFI_GB(512);
+    if (flashFound) testCFI_GB(512);
   }
+  if (!flashFound) print_Error("No flash chip found!", false);
   OledShowString(0,7,"Press OK Button...",8);
   WaitOKBtn();
   ResetSystem();
@@ -2080,7 +2100,7 @@ uint8_t gbFlashMenu()
       // Launch filebrowser
       if (!fileBrowser("/","Select file:")) return 0;
       OledClear();
-      identifyCFI_GB();
+      if (!identifyCFI_GB()) break;
       if (!writeCFI_GB()) {
         OledClear();
         OledShowString(0,0,"Flashing failed\nTime out!",8);
@@ -2091,7 +2111,7 @@ uint8_t gbFlashMenu()
       // Flash CFI and Save
       if (!fileBrowser("/","Select file:")) return 0;
       OledClear();
-      identifyCFI_GB();
+      if (!identifyCFI_GB()) break;
       if (!writeCFI_GB()) {
         //
         print_Error("Flashing failed!\n Time out!",true);

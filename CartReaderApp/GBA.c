@@ -897,7 +897,8 @@ void send_GBA(word currAddr, word numBits)
 
 
 // Write 512K eeprom block
-void writeBlock_EEP(word startAddr, word eepSize) 
+// Returns false if the eeprom does not answer
+boolean writeBlock_EEP(word startAddr, word eepSize) 
 {
   // Setup
   // Set A0(PF0) to Output
@@ -964,7 +965,10 @@ void writeBlock_EEP(word startAddr, word eepSize)
     // Set A0(PF0) to Input
     gpio_init(ADDR_1,GPIO_MODE_IN_FLOATING,GPIO_OSPEED_50MHZ,GPIO_PIN_8);
 
+    // Interrupts are disabled here, so getSystick() does not work
+    unsigned long tries = 1000000;
     do {
+      if (--tries == 0) return false;
       // Set  CS_ROM(PH3) RD(PH6) to LOW
       gpio_bit_reset(CTRLGBA,CS_ROM);
       // Set  CS_ROM(PH3) RD(PH6) to High
@@ -975,6 +979,7 @@ void writeBlock_EEP(word startAddr, word eepSize)
     // Set A0(PF0) to Output
     gpio_init(ADDR_1,GPIO_MODE_OUT_PP,GPIO_OSPEED_50MHZ,GPIO_PIN_8);
   }
+  return true;
 }
 
 // Reads 512 bytes from eeprom
@@ -1132,8 +1137,13 @@ void writeEeprom_GBA(word eepSize) {
       // Disable interrupts for more uniform clock pulses
       __disable_irq();
       // Write 512 bytes
-      writeBlock_EEP(i, eepSize);
+      boolean blockWritten = writeBlock_EEP(i, eepSize);
       __enable_irq();
+      if (!blockWritten)
+      {
+        f_close(&tf);
+        print_Error("Eeprom timeout!", true);
+      }
 
       // Wait
       delayMicroseconds(200);//???
@@ -1516,8 +1526,9 @@ void busyCheck_GBA(int currByte)
   // Output a LOW signal on OE_FLASH(PH6)
   gpio_bit_reset(CTRLGBA,GBA_RD);
   // Read PINC
-  while (((GPIO_ISTAT(ADDR_3)>>8)&0xFF) != sdBuffer[currByte]) 
-  {
+  int waitStart14 = getSystick();
+  while (((GPIO_ISTAT(ADDR_3)>>8)&0xFF) != sdBuffer[currByte]) {
+    checkTimeout(waitStart14, 1000);
   }
   // Output a HIGH signal on OE_FLASH(PH6)
   gpio_bit_set(CTRLGBA,GBA_RD);
@@ -1816,7 +1827,9 @@ void eraseIntel4000_GBA()
 
     // Read the status register
     word statusReg = readWord_GBA(currBlock);
+    int waitStart = getSystick();
     while ((statusReg | 0xFF7F) != 0xFFFF) {
+      checkTimeout(waitStart, 30000);
       statusReg = readWord_GBA(currBlock);
     }
 
@@ -1837,7 +1850,9 @@ void eraseIntel4000_GBA()
 
     // Read the status register
     word statusReg = readWord_GBA(currBlock);
+    int waitStart2 = getSystick();
     while ((statusReg | 0xFF7F) != 0xFFFF) {
+      checkTimeout(waitStart2, 30000);
       statusReg = readWord_GBA(currBlock);
     }
     // Blink led
@@ -1861,7 +1876,9 @@ void eraseIntel4000_GBA()
 
       // Read the status register
       word statusReg = readWord_GBA(currBlock);
+      int waitStart3 = getSystick();
       while ((statusReg | 0xFF7F) != 0xFFFF) {
+        checkTimeout(waitStart3, 30000);
         statusReg = readWord_GBA(currBlock);
       }
       // Blink led
@@ -1880,7 +1897,9 @@ void eraseIntel4000_GBA()
 
       // Read the status register
       word statusReg = readWord_GBA(currBlock);
+      int waitStart4 = getSystick();
       while ((statusReg | 0xFF7F) != 0xFFFF) {
+        checkTimeout(waitStart4, 30000);
         statusReg = readWord_GBA(currBlock);
       }
       // Blink led
@@ -1908,7 +1927,9 @@ void eraseIntel4400_GBA()
 
     // Read the status register
     word statusReg = readWord_GBA(currBlock);
+    int waitStart5 = getSystick();
     while ((statusReg | 0xFF7F) != 0xFFFF) {
+      checkTimeout(waitStart5, 30000);
       statusReg = readWord_GBA(currBlock);
     }
 
@@ -1929,7 +1950,9 @@ void eraseIntel4400_GBA()
 
     // Read the status register
     word statusReg = readWord_GBA(currBlock);
+    int waitStart6 = getSystick();
     while ((statusReg | 0xFF7F) != 0xFFFF) {
+      checkTimeout(waitStart6, 30000);
       statusReg = readWord_GBA(currBlock);
     }
     // Blink led
@@ -2007,7 +2030,9 @@ void sectorEraseMSP55LV128_GBA(unsigned long lastSector)
 
     // Read the status register
     word statusReg = readWord_GAB(currSector);
+    int waitStart7 = getSystick();
     while ((statusReg | 0xFF7F) != 0xFFFF) {
+      checkTimeout(waitStart7, 30000);
     
       delayMicroseconds(deley_us_lv128);        
       statusReg = readWord_GAB(currSector);
@@ -2046,7 +2071,9 @@ void sectorEraseTest_GBA(unsigned long lastSector)
 
     // Read the status register
     word statusReg = readWord_GAB(currSector);
+    int waitStart8 = getSystick();
     while ((statusReg | 0xFF7F) != 0xFFFF) {
+      checkTimeout(waitStart8, 30000);
     
       delayMicroseconds(deley_us_lv128);        
       statusReg = readWord_GAB(currSector);
@@ -2077,7 +2104,9 @@ void sectorEraseMX29GL128E_GBA(unsigned long lastSector)
     showPersent(currSector,lastSector,68,2);
     // Read the status register
     word statusReg = readWord_GAB(currSector);
+    int waitStart9 = getSystick();
     while ((statusReg | 0xFF7F) != 0xFFFF) {
+      checkTimeout(waitStart9, 30000);
       statusReg = readWord_GAB(currSector);
     }
 
@@ -2103,7 +2132,9 @@ void sectorEraseSpansion_GBA(unsigned long lastSector)
     showPersent(currSector,lastSector,68,2);
     // Read the status register
     word statusReg = readWord_GBA(currSector);
+    int waitStart10 = getSystick();
     while ((statusReg | 0xFF7F) != 0xFFFF) {
+      checkTimeout(waitStart10, 30000);
       statusReg = readWord_GBA(currSector);
     }
     showPersent(1,1,68,2);
@@ -2126,7 +2157,9 @@ void sectorEraseMX29GL128E_GBA_1(unsigned long lastSector)
     showPersent(currSector,lastSector,68,2);
     // Read the status register
     word statusReg = readWord_GAB(currSector);
+    int waitStart11 = getSystick();
     while ((statusReg | 0xFF7F) != 0xFFFF) {
+      checkTimeout(waitStart11, 30000);
       statusReg = readWord_GAB(currSector);
     }
   }
@@ -2158,7 +2191,9 @@ void writeIntel4000_GBA(FIL * ptf)
 
         // Check Status register
         word statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer);
+        int waitStart12 = getSystick();
         while ((statusReg | 0xFF7F) != 0xFFFF) {
+          checkTimeout(waitStart12, 30000);
           statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer);
         }
 
@@ -2177,7 +2212,9 @@ void writeIntel4000_GBA(FIL * ptf)
 
         // Read the status register at last written address
         statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer + 62);
+        int waitStart13 = getSystick();
         while ((statusReg | 0xFF7F) != 0xFFFF) {
+          checkTimeout(waitStart13, 30000);
           delay_GBA();
           statusReg = readWord_GBA(currBlock + currSdBuffer + currWriteBuffer + 62);
         }
@@ -2212,6 +2249,7 @@ void writeMSP55LV128_GBA(FIL * ptf)
       for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += 32) 
       {
 
+        int programStart = getSystick();
         _reProgram:
         // Write Buffer command
         writeWord_GAB(0xAAA, 0xAA);
@@ -2241,8 +2279,8 @@ void writeMSP55LV128_GBA(FIL * ptf)
         // Read the status register
         word statusReg = readWord_GAB(currSector + currSdBuffer + currWriteBuffer + 30);
 
-        while ((statusReg | 0xFF7F) != (currWord | 0xFF7F)) 
-        {
+        while ((statusReg | 0xFF7F) != (currWord | 0xFF7F)) {
+          checkTimeout(programStart, 10000);
           delayMicroseconds(deley_us_lv128);          
           statusReg = readWord_GAB(currSector + currSdBuffer + currWriteBuffer + 30);        
           if(statusReg&0x22)
@@ -2318,6 +2356,7 @@ void writeMX29GL128E_GBA(FIL * ptf)
 
       // Write 32 words at a time
       for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += 32) {
+        int programStart = getSystick();
         _reProgram:
         // Write Buffer command
         writeWord_GAB(0xAAA, 0xAA);
@@ -2346,6 +2385,7 @@ void writeMX29GL128E_GBA(FIL * ptf)
         word statusReg = readWord_GAB(currSector + currSdBuffer + currWriteBuffer + 30);
 
         while ((statusReg | 0xFF7F) != (currWord | 0xFF7F)) {
+          checkTimeout(programStart, 10000);
           delayMicroseconds(deley_us_lv128);
           if(statusReg&0x22)
           {
@@ -2430,7 +2470,9 @@ void writeMX29GL128E_GBA_1(FIL * ptf)
         // Read the status register
         word statusReg = readWord_GAB(currSector + currSdBuffer + currWriteBuffer);
 
+        int programStart = getSystick();
         while ((statusReg | 0xFF7F) != (currWord | 0xFF7F)) {
+          checkTimeout(programStart, 10000);
           delay_GBA();
           statusReg = readWord_GAB(currSector + currSdBuffer + currWriteBuffer);
         }
@@ -2458,6 +2500,7 @@ void writeSpansion_GBA(FIL * ptf)
 
       // Write 16 words at a time
       for (int currWriteBuffer = 0; currWriteBuffer < 512; currWriteBuffer += 32) {
+        int programStart = getSystick();
         _reProgram:
         // Write Buffer command
         writeWord_GBA(0xAAA, 0xAA);
@@ -2491,6 +2534,7 @@ void writeSpansion_GBA(FIL * ptf)
         word statusReg = readWord_GBA(currSector + currSdBuffer + currWriteBuffer + 30);
 
         while ((statusReg | 0xFF7F) != (currWord | 0xFF7F)) {
+          checkTimeout(programStart, 10000);
           delayMicroseconds(deley_us_lv128);
           if(statusReg&0x22)
           {
@@ -2963,6 +3007,7 @@ void writeTEST_GBA(uint32_t testSize)
     // Write to flashrom
     for (unsigned long currSdBuffer = 0; currSdBuffer < 0x10000; currSdBuffer += 32) 
     {
+        int programStart = getSystick();
         _reProgram:
         // Write Buffer command
         writeWord_GAB(0xAAA, 0xAA);
@@ -2999,8 +3044,8 @@ void writeTEST_GBA(uint32_t testSize)
        // int i= 0;
 
 
-        while ((statusReg | 0xFF7F) != (tw | 0xFF7F)) 
-        {
+        while ((statusReg | 0xFF7F) != (tw | 0xFF7F)) {
+          checkTimeout(programStart, 10000);
           delayMicroseconds(deley_us_lv128);          
           if(statusReg&0x22)
           {            
