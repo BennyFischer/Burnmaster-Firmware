@@ -221,6 +221,9 @@ void getCartInfo_GB()
     case 0x07:
       romBanks = 256;
       break;
+    case 0x08:
+      romBanks = 512;
+      break;
     default:
       romBanks = 2;
   }
@@ -352,6 +355,14 @@ void showCartInfo_GB()
 
       case 7:
         tinfo = "4MB";
+        break;
+
+      case 8:
+        tinfo = "8MB";
+        break;
+
+      default:
+        tinfo = "Unknown";
         break;
     }
 
@@ -494,6 +505,10 @@ void readROM_GB() {
     // Set ROM bank for MBC2/3/4/5
     if (romType >= 5) {
       writeByte_GB(0x2100, currBank);
+      if (romBanks > 256) {
+        // Only the MBC5 has a 9th bank bit
+        writeByte_GB(0x3000, currBank >> 8);
+      }
     }
     // Set ROM bank for MBC1
     else {
@@ -906,10 +921,16 @@ void writeFlash29F_GB(byte MBC, boolean flashErase) {
     f_lseek(&tf,0);
 
     // ROM banks
-    if(romSize < 8)
+    if(romSize <= 8)
       romBanks = 1 << (romSize + 1);
     else 
       romBanks = 2;
+
+    // These chips have 4 MB at most
+    if (romBanks > 256) {
+      f_close(&tf);
+      print_Error("File is too big!", true);
+    }
 
     // Set data pins to output
     dataOut_GB();
@@ -1366,7 +1387,7 @@ bool writeCFI_GB() {
     f_lseek(&tf,0);
 
     // ROM banks
-    if(romSize < 8)
+    if(romSize <= 8)
       romBanks = 1 << (romSize + 1);
     else 
       romBanks = 2;
@@ -1423,6 +1444,7 @@ bool writeCFI_GB() {
       dataOut_GB();
       //writeByte_GB(0x2000, 0);
       writeByte_GB(0x2100, currSector >> 1);
+      if (romBanks > 256) writeByte_GB(0x3000, currSector >> 9);
       delayMicroseconds(1); 
       
             
@@ -1501,6 +1523,7 @@ bool writeCFI_GB() {
 
       // Set ROM bank
       writeByte_GB(0x2100, currBank);
+      if (romBanks > 256) writeByte_GB(0x3000, currBank >> 8);
       dataIn_GB();
 
       uint16_t addrfrom = currBank > 0?0x4000:0;
@@ -1558,7 +1581,7 @@ bool writeCFI_GB() {
 
       // Set ROM bank
       writeByte_GB(0x2100, currBank);
-      writeByte_GB(0x3000, 0x0);//bank addr high byte, maybe recovered by normal write, need to reset to zero here.
+      writeByte_GB(0x3000, currBank >> 8);//bank addr high byte, maybe recovered by normal write, need to set it again here.
 
       if (currBank > 0) 
       {
@@ -1663,6 +1686,7 @@ bool writeCFI_GB() {
 
       if (romType >= 5) { // MBC2 and above
         writeByte_GB(0x2100, bank); // Set ROM bank
+        if (romBanks > 256) writeByte_GB(0x3000, bank >> 8);
       }
       else { // MBC1
         writeByte_GB(0x6000, 0); // Set ROM Mode
@@ -1695,6 +1719,12 @@ bool writeCFI_GB() {
     }
 
     showPersent(1,1,72,5);
+    if (romBanks > 256) {
+      // Back to the lower half
+      dataOut_GB();
+      writeByte_GB(0x3000, 0);
+      dataIn_GB();
+    }
     // Close the file:
     f_close(&tf);
 

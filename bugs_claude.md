@@ -142,7 +142,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### C5 - 8 MB GB ROMs are treated as 32 KB
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GB.c:224`, `GB.c:909`, `GB.c:1369`
 - **Problem:** Size code 8 is unknown and falls back to 2 banks, for dumping as well as for flashing.
 - **Fix:** 512 banks are supported, including the ninth bank bit of the MBC5. The 29F functions refuse such files because those chips are too small.
