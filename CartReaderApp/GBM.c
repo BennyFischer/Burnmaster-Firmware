@@ -890,6 +890,9 @@ uint8_t gbmMenu()
       // Clear screen
       OledClear();
 
+      // Check the file before the old mapping is gone
+      if (!checkFileSize(filePath, 128, 128)) break;
+
       // Erase mapping
       eraseMapping_GBM();
       if (blankcheckMapping_GBM()) 

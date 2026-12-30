@@ -105,7 +105,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### B5 - GB Memory mapping erased before the file is checked
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBM.c:892`
 - **Problem:** If the selected file cannot be used, the mapping has already been erased.
 - **Fix:** The file must exist and be exactly 128 bytes long before anything is erased.
