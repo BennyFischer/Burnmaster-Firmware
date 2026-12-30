@@ -98,7 +98,7 @@ void aboutScreen()
   // Version contains custom integration for Spansion S29GL128N | S29GL256N | S29GL512N
   // Based on Funnyplaying 1.12 release. 1.13 having custom logic for folder evaluation, 1.14 bug fixes (see bugs_claude.md)
   OledShowString(20,4,(char *)("Ver:1.14"),8);
-  OledShowString(20,5,(char *)("2025.3"),8);
+  OledShowString(20,5,(char *)("2026.12"),8);
   OledShowString(20,6,(char *)("Orz Studio"),8);
 
   OledShowString(0,7,(char *)("Press OK Button..."),8);
