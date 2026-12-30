@@ -248,6 +248,7 @@ void getCartInfo_GB()
   }
 
   // Last byte of SRAM
+  lastByte = 0;
   if (romType == 6) {
     lastByte = 0xA1FF;
   }

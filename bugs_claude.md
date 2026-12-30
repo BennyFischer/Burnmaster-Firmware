@@ -128,7 +128,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### C3 - Empty save after changing to a cart without SRAM
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GB.c:250`
 - **Problem:** `lastByte` keeps the value of the previous cartridge.
 - **Fix:** It is reset before the header is evaluated.
