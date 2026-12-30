@@ -264,6 +264,7 @@ void getCartInfo_GB()
   // Get name
   byte myByte = 0;
   byte myLength = 0;
+  memset(romName, 0, sizeof(romName));
 
   for (int addr = 0x0134; addr <= 0x13C; addr++) {
     myByte = readByte_GB(addr);

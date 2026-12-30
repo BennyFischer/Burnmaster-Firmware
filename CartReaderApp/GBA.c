@@ -478,6 +478,7 @@ void getCartInfo_GBA()
     // Get name
     byte myByte = 0;
     byte myLength = 0;
+    memset(romName, 0, sizeof(romName));
     for (int addr = 0xA0; addr <= 0xAB; addr++) 
     {
       myByte = sdBuffer[addr];

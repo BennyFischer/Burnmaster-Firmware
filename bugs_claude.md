@@ -39,7 +39,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### A5 - Remains of the previous game name
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GB.c:268`, `GBA.c:481`
 - **Problem:** `romName` is not cleared before a new title is read. `POKEMONR` followed by `TETRIS` gives `TETRISNR`.
 - **Fix:** The buffer is cleared before the title is read.
