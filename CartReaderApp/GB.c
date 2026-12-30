@@ -694,6 +694,11 @@ void readSRAM_GB() {
   }
 }
 
+// Size of the cartridge RAM in bytes
+static uint32_t sramBytes_GB() {
+  return (lastByte > 0) ? (uint32_t)sramBanks * (lastByte - 0xA000 + 1) : 0;
+}
+
 // Write RAM
 void writeSRAM_GB() {
   // Does cartridge have SRAM
@@ -2108,7 +2113,7 @@ uint8_t gbFlashMenu()
           saveFound = findSave_GB(romFile);
         }
 
-        if (saveFound)
+        if (saveFound && checkFileSize(filePath, sramBytes_GB(), 0xFFFFFFFF))
         {
           char tmsg[64] = {0};
           sprintf(tmsg,"Save number %d found.",foldern);
@@ -2264,6 +2269,8 @@ uint8_t gbMenu()
         f_chdir("/");
         filePath[0] = '\0';
         fileBrowser("/","Select sav file");
+        OledClear();
+        if (!checkFileSize(filePath, sramBytes_GB(), 0xFFFFFFFF)) break;
         writeSRAM_GB();
         OledClear();
         unsigned long wrErrors;

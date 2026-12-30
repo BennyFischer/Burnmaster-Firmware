@@ -156,7 +156,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### C7 - Save files that are too short are accepted
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** all save write functions
 - **Problem:** The missing part is filled with old buffer contents and written to the cartridge.
 - **Fix:** The file size is checked before anything is written. Larger files are still accepted, because emulators append clock data.

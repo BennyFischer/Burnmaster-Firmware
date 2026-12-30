@@ -673,6 +673,15 @@ boolean compare_checksum_GBA ()
 /******************************************
   GBA SRAM SAVE Functions
 *****************************************/
+// Let the user choose a save file. Call this before anything on the cartridge is erased or written.
+static boolean selectSaveFile_GBA(const char * title, unsigned long saveSize)
+{
+  filePath[0] = '\0';
+  fileBrowser("/",title);
+  OledClear();
+  return checkFileSize(filePath, saveSize, 0xFFFFFFFF);
+}
+
 void readSRAM_GBA(boolean browseFile, unsigned long sramSize, uint32_t pos) 
 {
   if (browseFile) 
@@ -723,16 +732,9 @@ void readSRAM_GBA(boolean browseFile, unsigned long sramSize, uint32_t pos)
   OledShowString(0,4,"Done.",8);
 }
 
-void writeSRAM_GBA(boolean browseFile, unsigned long sramSize, uint32_t pos) 
+// filePath has to be set before
+void writeSRAM_GBA(unsigned long sramSize, uint32_t pos) 
 {
-  if (browseFile) 
-  {
-    filePath[0] = '\0';
-    fileBrowser("/","Select srm file:");
-    // Create filepath
-    OledClear();
-  }
-
   //open file on sd card
   FIL tf;
   if (f_open(&tf, filePath, FA_READ) == FR_OK) 
@@ -1109,12 +1111,8 @@ unsigned long verifyEEP_GBA(word eepSize)
 }
 
 
-// Write eeprom from file
+// Write eeprom from file, filePath has to be set before
 void writeEeprom_GBA(word eepSize) {
-  // Launch Filebrowser
-  filePath[0] = '\0';
-  fileBrowser("/","Select eep file");
-
   OledShowString(0,0,"Writing eeprom...",8);
   
   FIL tf;
@@ -1520,15 +1518,6 @@ void busyCheck_GBA(int currByte)
   gpio_bit_set(CTRLGBA,GBA_RD);
   // Set data pins to output
   GPIO_CTL1(ADDR_3) = 0x33333333;
-}
-
-// Let the user choose a save file. Call this before anything on the cartridge is erased or written.
-static boolean selectSaveFile_GBA(const char * title, unsigned long saveSize)
-{
-  filePath[0] = '\0';
-  fileBrowser("/",title);
-  OledClear();
-  return checkFileSize(filePath, saveSize, 0xFFFFFFFF);
 }
 
 // filePath has to be set before
@@ -3448,6 +3437,7 @@ uint8_t gbaMenu() {
       {
         case 1:
           // 4K EEPROM
+          if (!selectSaveFile_GBA("Select eep file", 512)) break;
           writeEeprom_GBA(4);
           writeErrors = verifyEEP_GBA(4);
           if (writeErrors == 0) 
@@ -3466,6 +3456,7 @@ uint8_t gbaMenu() {
 
         case 2:
           // 64K EEPROM
+          if (!selectSaveFile_GBA("Select eep file", 8192)) break;
           writeEeprom_GBA(64);
           writeErrors = verifyEEP_GBA(64);
           if (writeErrors == 0) 
@@ -3484,7 +3475,8 @@ uint8_t gbaMenu() {
 
         case 3:
           // 256K SRAM/FRAM
-          writeSRAM_GBA(1, 32768, 0);
+          if (!selectSaveFile_GBA("Select srm file:", 32768)) break;
+          writeSRAM_GBA(32768, 0);
           writeErrors = verifySRAM_GBA(32768, 0);
           if (writeErrors == 0) 
           {
@@ -3572,7 +3564,8 @@ uint8_t gbaMenu() {
 
         case 6:
           // 512K SRAM/FRAM
-          writeSRAM_GBA(1, 65536, 0);
+          if (!selectSaveFile_GBA("Select srm file:", 65536)) break;
+          writeSRAM_GBA(65536, 0);
           writeErrors = verifySRAM_GBA(65536, 0);
           if (writeErrors == 0) 
           {
