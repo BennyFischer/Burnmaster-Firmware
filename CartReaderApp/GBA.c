@@ -1282,11 +1282,22 @@ void eraseFLASH_GBA()
   writeByteFlash_GBA(0x2aaa, 0x55);
   writeByteFlash_GBA(0x5555, 0x10);
 
+  // Set data pins to input
+  GPIO_CTL1(ADDR_3) = 0x44444444;
+
+  // Wait until all is erased, some chips need several seconds
+  // The caller does a blank check, so there is no error message here
+  delay(500);
+  int waitStart = getSystick();
+  byte value;
+  do {
+    gpio_bit_reset(CTRLGBA,GBA_RD);
+    value = readByteFlash_GBA(0);
+    gpio_bit_set(CTRLGBA,GBA_RD);
+  } while (value != 0xFF && getSystick() - waitStart < 20000);
+
   // Set CS_FLASH(PH0) high
   gpio_bit_set(CTRLGBA,CS_SRAM);
-
-  // Wait until all is erased
-  delay(500);
 }
 
 
@@ -3542,7 +3553,8 @@ uint8_t gbaMenu() {
           // 512K FLASH
           idFlash_GBA();
           resetFLASH_GBA();
-          if (strcmp(flashid, "BFD4") != 0) 
+          // SST, Macronix, Panasonic
+          if (strcmp(flashid, "BFD4") != 0 && strcmp(flashid, "C21C") != 0 && strcmp(flashid, "321B") != 0) 
           {
             OledShowString(0,3,"Flashrom Type \n not supported!",8);
             sprintf(tmsg,"ID: %s",flashid);
@@ -3570,7 +3582,8 @@ uint8_t gbaMenu() {
           // 1M FLASH
           idFlash_GBA();
           resetFLASH_GBA();
-          if (strcmp(flashid, "C209") != 0) 
+          // Macronix, Sanyo
+          if (strcmp(flashid, "C209") != 0 && strcmp(flashid, "6213") != 0) 
           {
             OledShowString(0,3,"Flashrom Type \n not supported!",8);
             sprintf(tmsg,"ID: %s",flashid);

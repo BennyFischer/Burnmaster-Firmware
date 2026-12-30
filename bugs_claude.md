@@ -216,7 +216,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### E2 - GBA saves can only be written to two flash chips
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBA.c:3485`, `GBA.c:3508`
 - **Problem:** Only SST (`BFD4`) and Macronix 128K (`C209`) are accepted.
 - **Fix:** Macronix 64K (`C21C`), Panasonic (`321B`) and Sanyo 128K (`6213`) are accepted as well. Erasing waits until the chip is done instead of a fixed 500 ms. Atmel (`1F3D`) is still refused because it needs a different write method.
