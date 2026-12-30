@@ -149,7 +149,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### C6 - Wrong banks in MBC1 ROMs of 1 MB and more
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GB.c:493`
 - **Problem:** An MBC1 cannot map banks 0x20, 0x40 and 0x60 at 0x4000. It returns the following bank instead.
 - **Fix:** These banks are read at 0x0000 in MBC1 mode 1.

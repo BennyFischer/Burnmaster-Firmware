@@ -521,13 +521,22 @@ void readROM_GB() {
     dataIn_GB();
 
     // Second bank starts at 0x4000
+    word endAddress = 0x7FFF;
     if (currBank > 1) {
       romAddress = 0x4000;
     }
 
-    
+    // The MBC1 can't map banks 0x20, 0x40 and 0x60 at 0x4000, but at 0x0000 in mode 1
+    if (romType >= 1 && romType <= 3 && (currBank & 0x1F) == 0) {
+      dataOut_GB();
+      writeByte_GB(0x6000, 1);
+      dataIn_GB();
+      romAddress = 0x0000;
+      endAddress = 0x3FFF;
+    }
+
     // Read banks and save to SD
-    while (romAddress <= 0x7FFF) {
+    while (romAddress <= endAddress) {
       for (int i = 0; i < 512; i++) {
         sdBuffer[i] = readByte_GB(romAddress + i);
       }
