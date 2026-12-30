@@ -140,13 +140,12 @@ void readROM_GBM(word numBanks)
         for (int currByte = 0; currByte < 512; currByte++) {
           sdBuffer[currByte] = readByte_GBM(currAddress + currByte);
         }
-        UINT wdt;
-        f_write(&tf, sdBuffer, 512, &wdt);
+        if (!sdWrite(&tf, sdBuffer, 512)) sdWriteError(&tf);
       }
     }
 
     // Close the file:
-    f_close(&tf);
+    sdClose(&tf);
 
     // Signal end of process
     OledShowString(0,1,"Saved to NP/",8);
@@ -540,11 +539,10 @@ void readMapping_GBM()
     {
       sdBuffer[currByte] = readByte_GBM(currByte);
     }
-    UINT wdt;
-    f_write(&tf, sdBuffer, 128, &wdt);
+    if (!sdWrite(&tf, sdBuffer, 128)) sdWriteError(&tf);
 
     // Close the file:
-    f_close(&tf);
+    sdClose(&tf);
 
     // Signal end of process
     printSdBuffer(0, 20);

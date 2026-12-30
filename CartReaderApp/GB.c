@@ -514,8 +514,7 @@ void readROM_GB() {
       for (int i = 0; i < 512; i++) {
         sdBuffer[i] = readByte_GB(romAddress + i);
       }
-      UINT dwt = 0;
-      rst = f_write(&tfile,sdBuffer, 512,&dwt);
+      if (!sdWrite(&tfile, sdBuffer, 512)) sdWriteError(&tfile);
       romAddress += 512;
       processedProgressBar += 512;
       draw_progressbar(processedProgressBar, totalProgressBar,3);
@@ -523,7 +522,7 @@ void readROM_GB() {
   }
 
   // Close the file:
-  f_close(&tfile);
+  sdClose(&tfile);
 }
 
 // Calculate checksum
@@ -641,8 +640,13 @@ void readSRAM_GB() {
         for (byte i = 0; i < 64; i++) {
           sdBuffer[i] = readByteSRAM_GB(sramAddress + i);
         }
-        UINT wrt;
-        f_write(&tfile, sdBuffer, 64, &wrt);
+        if (!sdWrite(&tfile, sdBuffer, 64)) {
+          // Protect the save before the restart
+          dataOut_GB();
+          writeByte_GB(0x0000, 0x00);
+          dataIn_GB();
+          sdWriteError(&tfile);
+        }
       }
     }
 
@@ -652,7 +656,7 @@ void readSRAM_GB() {
     dataIn_GB();
 
     // Close the file:
-    f_close(&tfile);
+    sdClose(&tfile);
 
     // Signal end of process
     OledShowString(0,0,"Saved to ",8);

@@ -161,6 +161,34 @@ int findHighestFile(const char* path, const char* prefix, const char* ext)
 }
 
 /**
+ * Write to a dump file. Returns false on an error and if the card is full
+ */
+boolean sdWrite(FIL* file, const void* data, UINT length)
+{
+  UINT written = 0;
+  return f_write(file, data, length, &written) == FR_OK && written == length;
+}
+
+/**
+ * Stop a dump after a write error, the file is not usable (restarts the device)
+ */
+void sdWriteError(FIL* file)
+{
+  f_close(file);
+  print_Error("SD error/card full!", true);
+}
+
+/**
+ * Close a dump file. The last data is written here, so this can fail as well
+ */
+void sdClose(FIL* file)
+{
+  if (f_close(file) != FR_OK) {
+    print_Error("SD error/card full!", true);
+  }
+}
+
+/**
  * Check that a file exists and has a usable size before a cartridge is erased or written
  * Shows an error and returns false if not
  */

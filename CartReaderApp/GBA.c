@@ -568,14 +568,13 @@ void readROM_GBA()
     }
 
     // Write to SD
-    UINT wdt;
-    f_write(&tf, sdBuffer, 512, &wdt);
+    if (!sdWrite(&tf, sdBuffer, 512)) sdWriteError(&tf);
   }
 
   showPersent(1,1,20,3);
 
   // Close the file:
-  f_close(&tf);
+  sdClose(&tf);
 }
 
 // Calculate the checksum of the dumped rom
@@ -674,11 +673,10 @@ void readSRAM_GBA(boolean browseFile, unsigned long sramSize, uint32_t pos)
     }
 
     // Write sdBuffer to file
-    UINT wdt;
-    f_write(&tf, sdBuffer, 512, &wdt);
+    if (!sdWrite(&tf, sdBuffer, 512)) sdWriteError(&tf);
   }
   // Close the file:
-  f_close(&tf);
+  sdClose(&tf);
 
   // Signal end of process
   OledShowString(0,4,"Done.",8);
@@ -1144,13 +1142,11 @@ void readEeprom_GBA(word eepSize) {
     readBlock_EEP(currAddress, eepSize);
     __enable_irq();
 
-    UINT wdt;
-    // Write sdBuffer to file
-    f_write(&tf, sdBuffer, 512, &wdt);
+    if (!sdWrite(&tf, sdBuffer, 512)) sdWriteError(&tf);
     // Wait
     delayMicroseconds(200);
   }
-  f_close(&tf);
+  sdClose(&tf);
 }
 
 
@@ -1454,13 +1450,12 @@ void readFLASH_GBA (boolean browseFile, unsigned long flashSize, uint32_t pos)
       sdBuffer[c] = readByteFlash_GBA(currAddress + c);
     }
     // Write sdBuffer to file
-    UINT wdt;
-    f_write(&tf, sdBuffer, 512, &wdt);
+    if (!sdWrite(&tf, sdBuffer, 512)) sdWriteError(&tf);
 
 
   }
   showPersent(1,1,20,3);
-  f_close(&tf);
+  sdClose(&tf);
 
   // Set CS_FLASH(PH0) high
   gpio_bit_set(CTRLGBA,CS_SRAM);

@@ -114,7 +114,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### C1 - SD write errors are ignored
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** all `f_write` / `f_close` calls in `GB.c`, `GBA.c`, `GBM.c`
 - **Problem:** A full card or a write error leaves a damaged file and still reports success.
 - **Fix:** New helpers `sdWrite()` and `sdClose()` check the result. On an error the dump stops with a message.
