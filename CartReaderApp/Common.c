@@ -51,6 +51,11 @@ char flashid[5];
 // Variable to count errors
 unsigned long writeErrors;
 
+static char toUpper(char c)
+{
+  return (c >= 'a' && c <= 'z') ? c - 'a' + 'A' : c;
+}
+
 /**
  * Find the highest numbered folder in the given path
  * Example: If folders 0, 1, 3 exist in "GB/SAVE/GAME/", returns 3
@@ -100,6 +105,52 @@ int findHighestFolder(const char* basePath)
   
   f_closedir(&dir);
   return (res == FR_OK) ? maxFolder : -2;
+}
+
+/**
+ * Find the highest number of files named <prefix><number><ext> in the given path
+ * Example: "GBM0.bin" and "GBM4.bin" exist, prefix "GBM", ext ".bin": returns 4
+ * Returns -1 if there is no such file, -2 on an SD card error
+ */
+int findHighestFile(const char* path, const char* prefix, const char* ext)
+{
+  DIR dir;
+  FILINFO finfo;
+  int maxFile = -1;
+
+  FRESULT res = f_opendir(&dir, path);
+  if (res == FR_NO_PATH || res == FR_NO_FILE) {
+    return -1;
+  }
+  if (res != FR_OK) {
+    return -2;
+  }
+
+  while ((res = f_readdir(&dir, &finfo)) == FR_OK && finfo.fname[0]) {
+    const char* p = finfo.fname;
+    const char* c = prefix;
+    // FAT names are not case sensitive
+    while (*c && toUpper(*p) == toUpper(*c)) { p++; c++; }
+    if (*c) continue;
+
+    int number = 0;
+    int digits = 0;
+    while (*p >= '0' && *p <= '9' && digits < 8) {
+      number = number * 10 + (*p - '0');
+      p++;
+      digits++;
+    }
+    if (digits == 0) continue;
+
+    c = ext;
+    while (*c && toUpper(*p) == toUpper(*c)) { p++; c++; }
+    if (*c == '\0' && *p == '\0' && number > maxFile) {
+      maxFile = number;
+    }
+  }
+
+  f_closedir(&dir);
+  return (res == FR_OK) ? maxFile : -2;
 }
 
 /**

@@ -102,20 +102,21 @@ void readROM_GBM(word numBanks)
 {
   OledShowString(0,0,"Reading Rom...",8);   
 
-  // Find the highest existing folder number and use next one
-  char basePath[32];
-  sprintf(basePath, "/NP");
-  int highestFolder = findHighestFolder(basePath);
-  foldern = highestFolder + 1;  // Use next folder number
-  
-  sprintf(fileName, "GBM%d", foldern);
-  strcat(fileName, ".bin");
+  // Find the highest existing file number and use the next one
+  int highestFile = findHighestFile("/NP", "GBM", ".bin");
+  if (highestFile < -1)
+  {
+    print_Error("SD Error!", true);
+  }
+  foldern = highestFile + 1;
+
+  sprintf(fileName, "GBM%d.bin", foldern);
   my_mkdir("/NP");
   f_chdir("/NP");
 
   FIL tf;
   // Open file on sd card
-  if (f_open(&tf, fileName, FA_CREATE_ALWAYS | FA_WRITE) != FR_OK) 
+  if (f_open(&tf, fileName, FA_CREATE_NEW | FA_WRITE) != FR_OK) 
   {
     print_Error("Can't create file on SD!", true);
   }
@@ -514,21 +515,22 @@ void readMapping_GBM()
   OledShowString(0,0,"Read Mapping...",8);
    
 
-  // Get name, add extension and convert to char array for sd lib
-  char basePath[32];
-  sprintf(basePath, "/NP");
-  int highestFolder = findHighestFolder(basePath);
-  foldern = highestFolder + 1;  // Use next folder number
-  
-  sprintf(fileName, "GBM%d", foldern);
-  strcat(fileName, ".map");
+  // Find the highest existing file number and use the next one
+  int highestFile = findHighestFile("/NP", "GBM", ".map");
+  if (highestFile < -1)
+  {
+    print_Error("SD Error!", true);
+  }
+  foldern = highestFile + 1;
+
+  sprintf(fileName, "GBM%d.map", foldern);
   my_mkdir("/NP");
-  f_chdir("NP");
+  f_chdir("/NP");
 
 
   FIL tf;
   // Open file on sd card
-  if (f_open(&tf, fileName, FA_CREATE_ALWAYS | FA_WRITE) != FR_OK) 
+  if (f_open(&tf, fileName, FA_CREATE_NEW | FA_WRITE) != FR_OK) 
   {
     print_Error("Can't create file on SD!", true);
   }

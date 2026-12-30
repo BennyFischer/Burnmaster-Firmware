@@ -32,7 +32,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### A4 - GB Memory dumps are always called GBM0
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBM.c:108`, `GBM.c:520`
 - **Problem:** The code looks for numbered folders in `/NP`, but the dumps are files (`GBM0.bin`, `GBM0.map`). No folder is ever found, so file 0 is overwritten each time.
 - **Fix:** New helper `findHighestFile()` looks for `GBM<number>.bin` / `.map`. Files are opened with `FA_CREATE_NEW`.

@@ -65,6 +65,7 @@ void SysClockFree();
 
 void delayMicroseconds(uint16_t us);
 int findHighestFolder(const char* basePath);
+int findHighestFile(const char* path, const char* prefix, const char* ext);
 boolean createDumpFolder(const char* basePath);
 
 #endif
