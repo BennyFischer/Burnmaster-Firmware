@@ -24,7 +24,7 @@
 
 
 extern int foldern;
-extern char folder[36];
+extern char folder[64];
 extern FATFS fs;
 
 extern char fileName[FILENAME_LENGTH];
@@ -65,5 +65,6 @@ void SysClockFree();
 
 void delayMicroseconds(uint16_t us);
 int findHighestFolder(const char* basePath);
+boolean createDumpFolder(const char* basePath);
 
 #endif

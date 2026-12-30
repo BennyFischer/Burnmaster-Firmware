@@ -524,19 +524,21 @@ void readROM_GBA()
   strcat(fileName, ".gba");
 
   // create a new folder for the rom file
-  foldern = load_dword_at(FMC_GBA_ROM_COUNTER_ADDR);
-  sprintf(folder, "/GBA/ROM/%s/%d", romName, foldern);
-  my_mkdir(folder);
-  f_chdir(folder);
+  char basePath[64];
+  sprintf(basePath, "/GBA/ROM/%s", romName);
 
   //clear the screen
   OledClear();
+  if (!createDumpFolder(basePath))
+  {
+    print_Error("Can't create folder!", true);
+  }
   OledShowString(0,0,"Saving to :",8);
   OledShowString(0,1,folder,8);
 
   FIL tf;
   //open file on sd card
-  if (f_open(&tf,fileName, FA_CREATE_ALWAYS|FA_WRITE) != FR_OK) 
+  if (f_open(&tf,fileName, FA_CREATE_NEW|FA_WRITE) != FR_OK) 
   {
     print_Error("Can't create file!", true);
   }

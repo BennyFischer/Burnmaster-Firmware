@@ -13,7 +13,7 @@ byte sdBuffer[512];
 
 //remember folder number to create a new folder for every save
 int foldern;
-char folder[36];
+char folder[64];
 
 // File browser
 char fileName[FILENAME_LENGTH];
@@ -54,7 +54,8 @@ unsigned long writeErrors;
 /**
  * Find the highest numbered folder in the given path
  * Example: If folders 0, 1, 3 exist in "GB/SAVE/GAME/", returns 3
- * Returns -1 if no folders found, otherwise returns the highest folder number
+ * Returns -1 if no folders found, -2 on an SD card error,
+ * otherwise returns the highest folder number
  * Note: Generated with AI assistance (GitHub Copilot)
  */
 int findHighestFolder(const char* basePath)
@@ -64,12 +65,16 @@ int findHighestFolder(const char* basePath)
   int maxFolder = -1;
   
   // Try to open the directory
-  if (f_opendir(&dir, basePath) != FR_OK) {
+  FRESULT res = f_opendir(&dir, basePath);
+  if (res == FR_NO_PATH || res == FR_NO_FILE) {
     return -1;  // Directory doesn't exist yet
+  }
+  if (res != FR_OK) {
+    return -2;  // Don't mistake a read error for an empty directory
   }
   
   // Read all entries in the directory
-  while (f_readdir(&dir, &finfo) == FR_OK && finfo.fname[0]) {
+  while ((res = f_readdir(&dir, &finfo)) == FR_OK && finfo.fname[0]) {
     // Check if this is a directory
     if (finfo.fattrib & AM_DIR) {
       // Try to convert the folder name to a number
@@ -78,7 +83,7 @@ int findHighestFolder(const char* basePath)
       
       // Parse folder name as a number
       for (int i = 0; finfo.fname[i] != '\0'; i++) {
-        if (finfo.fname[i] >= '0' && finfo.fname[i] <= '9') {
+        if (i < 8 && finfo.fname[i] >= '0' && finfo.fname[i] <= '9') {
           folderNum = folderNum * 10 + (finfo.fname[i] - '0');
         } else {
           validNumber = 0;
@@ -94,7 +99,28 @@ int findHighestFolder(const char* basePath)
   }
   
   f_closedir(&dir);
-  return maxFolder;
+  return (res == FR_OK) ? maxFolder : -2;
+}
+
+/**
+ * Create the next numbered folder below basePath (absolute path, e.g. "/GB/ROM/TETRIS")
+ * and make it the current directory.
+ * Sets the globals foldern and folder. Returns false on an SD card error.
+ */
+boolean createDumpFolder(const char* basePath)
+{
+  int highestFolder = findHighestFolder(basePath);
+  if (highestFolder < -1) {
+    return false;
+  }
+
+  foldern = highestFolder + 1;
+  if (snprintf(folder, sizeof(folder), "%s/%d", basePath, foldern) >= (int)sizeof(folder)) {
+    return false;
+  }
+
+  my_mkdir(folder);
+  return f_chdir(folder) == FR_OK;
 }
 
 /*********************************************************************

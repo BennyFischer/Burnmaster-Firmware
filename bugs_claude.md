@@ -11,7 +11,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### A1 - GBA ROM dump number never increases
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBA.c:527`
 - **Problem:** The folder number is still read from the internal flash counter, but since `c10d49a` nothing writes that counter. Every dump of a game uses the same folder (`-1` if the flash is erased) and overwrites the previous dump.
 - **Fix:** New helper `createDumpFolder()` in `Common.c` finds the highest numbered folder on the SD card, creates the next one and changes into it. An SD read error is no longer mistaken for "no folder yet". The file is opened with `FA_CREATE_NEW`, so an existing dump can never be overwritten.
