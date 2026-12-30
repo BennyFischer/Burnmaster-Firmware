@@ -535,7 +535,7 @@ void readROM_GBA()
     print_Error("Can't create folder!", true);
   }
   OledShowString(0,0,"Saving to :",8);
-  OledShowString(0,1,folder,8);
+  OledShowWrapped(1,folder);
 
   FIL tf;
   //open file on sd card
@@ -642,7 +642,7 @@ void readSRAM_GBA(boolean browseFile, unsigned long sramSize, uint32_t pos)
 
     // Save location
     OledShowString(0,0,"Saving to :",8);
-    OledShowString(0,1,folder,8);
+    OledShowWrapped(1,folder);
   }
 
   //open file on sd card
@@ -1116,7 +1116,7 @@ void readEeprom_GBA(word eepSize) {
 
   // Save location
   OledShowString(0,0,"Saving to :",8);
-  OledShowString(0,1,folder,8);
+  OledShowWrapped(1,folder);
 
   FIL tf;
 
@@ -1413,7 +1413,7 @@ void readFLASH_GBA (boolean browseFile, unsigned long flashSize, uint32_t pos)
 
     // Save location
     OledShowString(0,0,"Saving to :",8);
-    OledShowString(0,1,folder,8);
+    OledShowWrapped(1,folder);
   }
 
 

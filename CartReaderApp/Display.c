@@ -694,6 +694,21 @@ uint8_t OledShowString(uint8_t x,uint8_t y,char *str,uint8_t Char_Size)
 }
  
 
+// Show a string starting at column 0 and continue in the next row if it is too long
+void OledShowWrapped(uint8_t y,const char *str)
+{
+  char row[22];
+  while (*str && y < 8)
+  {
+    uint8_t n = 0;
+    while (n < 21 && str[n]) { row[n] = str[n]; n++; }
+    row[n] = '\0';
+    OledShowString(0,y,row,8);
+    str += n;
+    y++;
+  }
+}
+
 //在指定位置显示一个图片
  void OledShowPicData(uint8_t x,uint8_t y,uint8_t wdt,uint8_t hgt,uint8_t *pPicData)
  {

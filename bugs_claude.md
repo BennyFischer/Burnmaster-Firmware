@@ -46,7 +46,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### A6 - Only 9 characters of the GB title are used
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GB.c:268`
 - **Problem:** Only 0x134-0x13C is read. Games whose titles start with the same 9 characters share one folder.
 - **Fix:** The whole title is read (16 characters, 15 if byte 0x143 is the Game Boy Color flag), up to the first zero byte. Long folder names are wrapped on the display so that the number stays visible. Newer GBC games keep a 4 character game code directly behind the title; it becomes part of the name if the title fills its 11 characters.

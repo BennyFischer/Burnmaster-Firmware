@@ -266,9 +266,15 @@ void getCartInfo_GB()
   byte myLength = 0;
   memset(romName, 0, sizeof(romName));
 
-  for (int addr = 0x0134; addr <= 0x13C; addr++) {
+  // The title has 16 characters. On Game Boy Color games the last one is the CGB flag.
+  int lastAddr = (readByte_GB(0x0143) & 0x80) ? 0x0142 : 0x0143;
+
+  for (int addr = 0x0134; addr <= lastAddr; addr++) {
     myByte = readByte_GB(addr);
-    if (((myByte >= 48 && myByte <= 57) || (myByte >= 65 && myByte <= 122)) && myLength < 15) {
+    if (myByte == 0) {
+      break;
+    }
+    if (((myByte >= 48 && myByte <= 57) || (myByte >= 65 && myByte <= 122)) && myLength < 16) {
       romName[myLength] = myByte;
       myLength++;
     }
@@ -458,7 +464,7 @@ void readROM_GB() {
     print_Error("Can't create folder", true);
   }
   OledShowString(0,0,"Saving to ",8);
-  OledShowString(4,1,folder,8);
+  OledShowWrapped(1,folder);
   //printf("/..."));
 
   //open file on sd card
@@ -647,7 +653,7 @@ void readSRAM_GB() {
 
     // Signal end of process
     OledShowString(0,0,"Saved to ",8);
-    OledShowString(4,1,folder,8);
+    OledShowWrapped(1,folder);
     //printf("/"));
   }
   else {
