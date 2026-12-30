@@ -68,7 +68,7 @@ The fixes were compile-checked for Cortex-M3 only. Nothing here counts as proven
 
 ### A9 - GBA game name shown in the wrong place
 
-- **Status:** Open
+- **Status:** Fixed (not yet tested on hardware)
 - **Where:** `GBA.c:3078`, `GBA.c:509`
 - **Problem:** x and y are swapped. The invalid row also ends up as an unrelated command for the display controller.
 - **Fix:** Arguments swapped back.

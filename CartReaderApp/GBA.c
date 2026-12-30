@@ -516,7 +516,7 @@ void getCartInfo_GBA()
     if (strcmp(calcChecksumStr, checksumStr) != 0) 
     {
       OledShowString(0,0,"Result: ",8);
-      OledShowString(0,60,calcChecksumStr,8);
+      OledShowString(60,0,calcChecksumStr,8);
       print_Error("Checksum Error!", false);
       OledShowString(0,7,"Press OK Button...",8);
       WaitOKBtn();
@@ -3074,7 +3074,7 @@ void setup_GBA()
   OledClear();
 
   OledShowString(0,0,"Name: ",8);
-  OledShowString(0,40,romName,8);
+  OledShowString(40,0,romName,8);
   OledShowString(0,1,"Cart ID: ",8);
   OledShowString(60,1,cartID,8);
   OledShowString(0,2,"Rom Size: ",8);
